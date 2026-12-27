@@ -296,6 +296,22 @@ def used_today(db: Session) -> int:
     return db.scalar(select(func.count()).select_from(Event).where(Event.kind == "answer", Event.on_date == now().date()))
 
 
+_FOLLOWUP_BLOCK = re.compile(r"(?im)^\s*\*?\s*💡\s*\*?You can also ask\s*:?\*?\s*\n.+$", re.DOTALL)
+
+
+def strip_followup_section(text: str) -> str:
+    """Remove trailing 'You can also ask' follow-up text when clickable chips are shown separately."""
+    cleaned = _FOLLOWUP_BLOCK.sub("", text).rstrip()
+    if cleaned != text.rstrip():
+        return cleaned
+    lines = text.rstrip().splitlines()
+    removed = 0
+    while lines and re.match(r"^\s*\d+[.)]\s+.+\?\s*$", lines[-1]):
+        lines.pop()
+        removed += 1
+    return "\n".join(lines).rstrip() if removed else text.strip()
+
+
 def ask_kisan_answer(db: Session, asked, visitor: str, client_ip: str | None = None) -> dict:
     """Proxy a question to the remote ASK_KISAN RAG service, keeping internal tags and secrets out of responses."""
     empty = {"answer": None, "notes": [], "session_id": None, "follow_up_questions": [], "needs_location": False}
@@ -334,27 +350,16 @@ def ask_kisan_answer(db: Session, asked, visitor: str, client_ip: str | None = N
         answer_text = data.get("answer") if isinstance(data, dict) else None
         if not isinstance(answer_text, str) or not answer_text.strip():
             raise ValueError("empty answer")
-        raw_sources = data.get("sources") or []
-        notes, seen = [], set()
-        if isinstance(raw_sources, list):
-            for source in raw_sources:
-                if not isinstance(source, str):
-                    continue
-                label = source.strip()
-                key = label.lower()
-                if not label or key in INTERNAL_SOURCES or key in seen:
-                    continue
-                seen.add(key)
-                notes.append({"title": label, "source": "Ask Kisan AI", "checked": True})
         raw_followups = data.get("follow_up_questions") or []
         follow_up_questions = [
             q.strip() for q in (raw_followups if isinstance(raw_followups, list) else [])
             if isinstance(q, str) and q.strip()
         ][:2]
+        clean_answer = strip_followup_section(answer_text) if follow_up_questions else answer_text.strip()
         return {
-            "answer": answer_text.strip(),
+            "answer": clean_answer,
             "why": None,
-            "notes": notes,
+            "notes": [],
             "session_id": data.get("session_id"),
             "follow_up_questions": follow_up_questions,
             "needs_location": False,

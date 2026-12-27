@@ -816,5 +816,11 @@
   "No thanks": "पर्दैन, धन्यवाद",
   "Share my location": "मेरो स्थान साझा गर्नुहोस्",
   "Share your location for advice tailored to your district, or continue with a general answer.": "आफ्नो जिल्लाअनुसारको सल्लाहका लागि स्थान साझा गर्नुहोस्, वा सामान्य उत्तरबाट अगाडि बढ्नुहोस्।",
+  "Continue without location": "स्थान बिना नै अगाडि बढ्नुहोस्",
+  "District or state": "जिल्ला वा राज्य",
+  "Expand chat": "च्याट ठूलो बनाउनुहोस्",
+  "Restore chat size": "च्याटको आकार पहिलेजस्तै बनाउनुहोस्",
+  "Use location": "स्थान प्रयोग गर्नुहोस्",
+  "We could not match your location to a mapped district. Type your district or state, or continue with a general answer.": "हामीले तपाईंको स्थानलाई नक्सामा भएको कुनै जिल्लासँग मिलाउन सकेनौं। आफ्नो जिल्ला वा राज्य लेख्नुहोस्, वा सामान्य उत्तरसहित अगाडि बढ्नुहोस्।",
   "You can also ask": "तपाईं यो पनि सोध्न सक्नुहुन्छ"
 }

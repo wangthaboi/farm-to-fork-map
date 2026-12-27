@@ -36,20 +36,21 @@ const startersFor = (path) => [
 
 /** Resolve the visitor's district name in-browser from the bundled district map. Never uses external geocoding. */
 async function resolveDistrict() {
-  if (!navigator.geolocation) return null
+  if (!navigator.geolocation) return { status: 'unmatched' }
   try {
     const pos = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 300000 })
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 300000 })
     })
     const { latitude, longitude } = pos.coords ?? {}
-    if (latitude == null || longitude == null) return null
+    if (latitude == null || longitude == null) return { status: 'unmatched' }
     const file = await districtFile()
-    const match = file?.features?.find((f) => f?.geometry && inDistrict(file, f.properties.id, latitude, longitude))
-    if (!match?.properties) return null
+    const match = file?.features?.find((f) => f?.geometry && f?.properties?.id != null && inDistrict(file, f.properties.id, latitude, longitude))
+    if (!match?.properties) return { status: 'unmatched' }
     const { name, state } = match.properties
-    return name && state ? `${name}, ${state}` : name || null
-  } catch {
-    return null
+    const place = name && state ? `${name}, ${state}` : name || null
+    return place ? { status: 'ok', place } : { status: 'unmatched' }
+  } catch (err) {
+    return { status: err?.code === 1 ? 'denied' : 'unmatched' }
   }
 }
 
@@ -121,19 +122,36 @@ export function useTalk() {
     await send(pendingQuestion, { locationDeclined: true, silent: true })
   }
 
+  const markLocationUnmatched = (pendingQuestion) => setTalk((all) => {
+    const idx = all.findLastIndex((x) => (x.result?.needs_location || x.result?.why === 'location') && !x.locationHandled && (!pendingQuestion || x.question === pendingQuestion))
+    return idx === -1 ? all : all.map((x, i) => (i === idx ? { ...x, locationUnmatched: true } : x))
+  })
+
+  const submitLocation = async (pendingQuestion, rawPlace) => {
+    const place = (rawPlace || '').trim().slice(0, 120)
+    if (!place || busyRef.current) return
+    locationRef.current = place
+    markLocationHandled(pendingQuestion)
+    await send(pendingQuestion, { location: place, silent: true })
+  }
+
   const shareLocation = async (pendingQuestion) => {
     if (busyRef.current) return
     const epoch = epochRef.current
     busyRef.current = true
     setBusy(true)
-    const place = await resolveDistrict()
+    const outcome = await resolveDistrict()
     if (epoch !== epochRef.current) return
-    if (place) {
-      locationRef.current = place
+    if (outcome.status === 'ok') {
+      locationRef.current = outcome.place
       markLocationHandled(pendingQuestion)
-      await send(pendingQuestion, { location: place, silent: true })
-    } else {
+      await send(pendingQuestion, { location: outcome.place, silent: true })
+    } else if (outcome.status === 'denied') {
       await declineLocation(pendingQuestion, { fromShare: true })
+    } else {
+      busyRef.current = false
+      setBusy(false)
+      markLocationUnmatched(pendingQuestion)
     }
   }
 
@@ -147,7 +165,7 @@ export function useTalk() {
     setTalk([])
   }
 
-  return { talk, busy, ask, shareLocation, declineLocation, clear, starters: startersFor(pathname) }
+  return { talk, busy, ask, shareLocation, submitLocation, declineLocation, clear, starters: startersFor(pathname) }
 }
 
 function Group({ title, more, children }) {
@@ -204,8 +222,17 @@ function RichAnswer({ text }) {
   )
 }
 
-function Reply({ result, question, locationHandled, chat }) {
+function Reply({ result, question, locationHandled, locationUnmatched, chat }) {
   const { t } = useI18n()
+  const [manualPlace, setManualPlace] = useState('')
+  const manualInputRef = useRef(null)
+  useEffect(() => {
+    if (locationUnmatched && !locationHandled) {
+      const lines = manualInputRef.current?.closest('.chat-lines')
+      if (lines) lines.scrollTop = lines.scrollHeight
+      manualInputRef.current?.focus({ preventScroll: true })
+    }
+  }, [locationUnmatched, locationHandled])
   const { answer, why, found, draft, notes = [], follow_up_questions = [], needs_location = false } = result
   const any = ['listings', 'requirements', 'producers', 'buyers', 'prices'].some((key) => found[key].length)
   const sell = draft && new URLSearchParams({ tab: 'listings', name: draft.name, ...(draft.quantity && { quantity: draft.quantity }), ...(draft.price && { price: draft.price }) })
@@ -214,13 +241,24 @@ function Reply({ result, question, locationHandled, chat }) {
   return (
     <div className="said">
       {showLocationPrompt ? (
-        <>
-          <p>{t('Share your location for advice tailored to your district, or continue with a general answer.')}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn" disabled={chat.busy || locationHandled} onClick={() => chat.shareLocation(question)}>{t('Share my location')}</button>
-            <button type="button" className="btn-quiet" disabled={chat.busy || locationHandled} onClick={() => chat.declineLocation(question)}>{t('No thanks')}</button>
-          </div>
-        </>
+        locationUnmatched && !locationHandled ? (
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); chat.submitLocation(question, manualPlace) }}>
+            <p>{t('We could not match your location to a mapped district. Type your district or state, or continue with a general answer.')}</p>
+            <input ref={manualInputRef} className="input w-full" value={manualPlace} onChange={(e) => setManualPlace(e.target.value)} maxLength={120} aria-label={t('District or state')} placeholder={t('District or state')} disabled={chat.busy} />
+            <div className="flex flex-wrap gap-2">
+              <button className="btn" disabled={chat.busy || !manualPlace.trim()}>{t('Use location')}</button>
+              <button type="button" className="btn-quiet" disabled={chat.busy} onClick={() => chat.declineLocation(question)}>{t('Continue without location')}</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <p>{t('Share your location for advice tailored to your district, or continue with a general answer.')}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn" disabled={chat.busy || locationHandled} onClick={() => chat.shareLocation(question)}>{t('Share my location')}</button>
+              <button type="button" className="btn-quiet" disabled={chat.busy || locationHandled} onClick={() => chat.declineLocation(question)}>{t('No thanks')}</button>
+            </div>
+          </>
+        )
       ) : answer ? <RichAnswer text={answer} />
         : draft ? <p>{t('I filled in a listing from your words. Check it, add photos, then send it for approval.')}</p>
           : any ? <p>{t('Here is what I found on this site.')}</p>
@@ -255,21 +293,31 @@ export function Chat({ chat, autoFocus }) {
   const { talk, busy, ask, starters } = chat
   const [text, setText] = useState('')
   const last = useRef(null)
+  const linesRef = useRef(null)
   const input = useRef(null)
   useEffect(() => { if (autoFocus) input.current.focus({ preventScroll: true }) }, [autoFocus])
-  // Bring the newest question to the top, so a long answer is read from its start.
-  useEffect(() => { if (talk.length) last.current?.scrollIntoView({ block: 'start' }) }, [talk.length])
+  // Bring the newest question to the top, scrolling only the chat panel list so outer containers never shift.
+  useEffect(() => {
+    if (!talk.length) return
+    const lines = linesRef.current
+    if (lines && lines.closest('.chat-panel')) {
+      const top = last.current ? last.current.offsetTop - 16 : lines.scrollHeight
+      lines.scrollTop = Math.max(0, top)
+    } else {
+      last.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [talk.length])
   const newest = talk.findLastIndex((x) => x.you)
   const send = (e) => { e.preventDefault(); if (text.trim()) { ask(text.trim()); setText('') } }
   return (
     <div className="chat">
-      <div className="chat-lines" aria-live="polite">
+      <div ref={linesRef} className="chat-lines" aria-live="polite">
         {talk.length === 0 && <><p className="font-medium">{t('Ask about produce, producers, buyers, prices or farming.')}</p><ul className="starters">{starters.map((q) => <li key={q}><button type="button" onClick={() => ask(t(q))}>{t(q)}</button></li>)}</ul></>}
         {talk.map((x, i) => (x.you
           ? <p key={i} ref={i === newest ? last : null} className="asked"><span className="sr-only">{t('You asked')}: </span>{x.you}</p>
-          : x.result ? <Reply key={i} result={x.result} question={x.question} locationHandled={x.locationHandled} chat={chat} /> : <p key={i} className="said" data-problem={x.problem}>{x.text}</p>))}
+          : x.result ? <Reply key={i} result={x.result} question={x.question} locationHandled={x.locationHandled} locationUnmatched={x.locationUnmatched} chat={chat} /> : <p key={i} className="said" data-problem={x.problem}>{x.text}</p>))}
         {busy && (
-          <div className="chat-skeleton" role="status" aria-label={t('Looking…')}>
+          <div className="chat-skeleton" role="status">
             <span className="sr-only">{t('Looking…')}</span>
             <span className="chat-skeleton-line w-11/12" />
             <span className="chat-skeleton-line w-3/4" />
@@ -289,13 +337,15 @@ export function Chat({ chat, autoFocus }) {
 export function AssistantButton({ chat, small }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const button = useRef(null)
   const close = () => { setOpen(false); requestAnimationFrame(() => button.current?.focus()) }
   return open ? (
-    <section className="chat-panel" role="dialog" aria-label="Ask Kisan AI" onKeyDown={(e) => e.key === 'Escape' && close()}>
+    <section className={`chat-panel ${expanded ? 'expanded' : ''}`} role="dialog" aria-label="Ask Kisan AI" onKeyDown={(e) => e.key === 'Escape' && close()}>
       <header>
         <b className="mr-auto">Ask Kisan AI</b>
         {chat.talk.length > 0 && <button type="button" className="px-3 text-sm font-semibold" onClick={chat.clear}>{t('Start again')}</button>}
+        <button type="button" aria-label={t(expanded ? 'Restore chat size' : 'Expand chat')} title={t(expanded ? 'Restore chat size' : 'Expand chat')} onClick={() => setExpanded((v) => !v)}><Icon name={expanded ? 'minimize' : 'expand'} size={18} /></button>
         <button type="button" aria-label={t('Close')} onClick={close}><Icon name="close" /></button>
       </header>
       <Chat chat={chat} autoFocus />

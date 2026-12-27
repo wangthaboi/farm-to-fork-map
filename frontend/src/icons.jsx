@@ -1,13 +1,13 @@
 import {
   BadgeCheck, Banknote, Boxes, Building2, Check, ChevronDown, CircleAlert, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain,
   CloudSnow, CloudSun, Factory, FlaskConical, Flag, Handshake, HeartHandshake, Heart, Hotel, House, Landmark, ListFilter,
-  LocateFixed, MapPin, Maximize, Menu, MessageCircle, Microscope, Milk, Minus, Moon, Package, Plus, Rotate3d, RotateCcw, Scale, Search, Send, Ship,
+  LocateFixed, MapPin, Maximize, Maximize2, Menu, MessageCircle, Microscope, Milk, Minimize2, Minus, Moon, Package, Plus, Rotate3d, RotateCcw, Scale, Search, Send, Ship,
   ShoppingBag, ShoppingBasket, Snowflake, Sprout, Star, Store, Sun, Tractor, TrendingUp, Truck, UserRound, Users, Warehouse, Wheat, X,
 } from 'lucide-react'
 
 const ICONS = {
   verified: BadgeCheck, check: Check, down: ChevronDown, alert: CircleAlert, flag: Flag, heart: Heart, home: House,
-  filter: ListFilter, locate: LocateFixed, pin: MapPin, india: Maximize, menu: Menu, chat: MessageCircle, minus: Minus, plus: Plus, undo: RotateCcw, turn: Rotate3d,
+  filter: ListFilter, locate: LocateFixed, pin: MapPin, india: Maximize, expand: Maximize2, minimize: Minimize2, menu: Menu, chat: MessageCircle, minus: Minus, plus: Plus, undo: RotateCcw, turn: Rotate3d,
   search: Search, send: Send, star: Star, trend: TrendingUp, user: UserRound, close: X, market: Store,
   farmer: Sprout, fpo: Users, shg: HeartHandshake, pacs: Landmark, cooperative: Handshake, dairy: Milk, cluster: Wheat, processing: Factory, cold_storage: Snowflake,
   collection: Package, testing: Microscope, soil_testing: FlaskConical, mandi: Scale, transport: Truck, credit: Banknote, aggregator: ShoppingBasket, trader: Boxes,

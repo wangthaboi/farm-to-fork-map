@@ -135,7 +135,12 @@ def ask_kisan(monkeypatch):
         calls=[],
         status_code=200,
         payload={
-            "answer": "Store dry rhizomes in a cool ventilated place.",
+            "answer": (
+                "Store dry rhizomes in a cool ventilated place.\n\n"
+                "💡 You can also ask:\n"
+                "1. What temperature is best?\n"
+                "2. How long can ginger be stored?"
+            ),
             "session_id": "sess-from-remote",
             "sources": [
                 "PM-Kisan Guidelines",
@@ -188,10 +193,8 @@ def test_forwards_rag_questions_to_ask_kisan_and_redacts_pii(visitor, ask_kisan,
 
     pii_res = ask(visitor, "How to control ginger rot? Call me on 98000 00001 or a@b.com", language="en", session_id="sess-in-2")
     assert pii_res["answer"] == "Store dry rhizomes in a cool ventilated place."
-    assert pii_res["notes"] == [
-        {"title": "PM-Kisan Guidelines", "source": "Ask Kisan AI", "checked": True},
-        {"title": "ICAR Ginger Advisory", "source": "Ask Kisan AI", "checked": True},
-    ]
+    assert "You can also ask" not in pii_res["answer"]
+    assert pii_res["notes"] == []
     assert pii_res["follow_up_questions"] == [
         "What temperature is best?",
         "How long can ginger be stored?",
