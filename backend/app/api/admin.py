@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from app import config
 from app.api.account import deal_out
 from app.api.trips import new_trip_expiry
-from app.assistant import used_today
+from app.assistant import assistant_provider, used_today
 from app.auth import Db, SignedIn, admin_only, end_sessions, hash_password, token_digest
 from app.jobs import csv_import, mandi
 from app.jobs.alerts import notify
@@ -303,6 +303,7 @@ def reset_password(user_id: int, db: Db):
 
 @router.get("/connections")
 def connections(db: Db):
+    provider = assistant_provider(config.ASK_KISAN_API_URL, config.OPENAI_API_KEY)
     return {
         "look": setting(db, "look") or "green",
         "routing": bool(config.ORS_API_KEY),
@@ -310,7 +311,7 @@ def connections(db: Db):
         "mandi_key": bool(config.DATA_GOV_API_KEY),
         "mandi_on": mandi.is_on(db),
         "mandi_last_result": setting(db, "mandi_last_result"),
-        "assistant": {"on": bool(config.OPENAI_API_KEY), "used": used_today(db), "limit": config.ASSISTANT_DAILY_LIMIT},
+        "assistant": {"on": provider != "off", "provider": provider, "used": used_today(db), "limit": config.ASSISTANT_DAILY_LIMIT},
         "mapping": [{"id": d.id, "name": d.name, "state": d.state} for d in db.scalars(select(District).where(District.mapping).order_by(District.state, District.name))],
         "alerts": dict(db.execute(select(Alert.status, func.count()).where(Alert.channel != "site").group_by(Alert.status)).all()),
     }
