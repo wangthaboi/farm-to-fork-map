@@ -59,7 +59,7 @@
   "An FPO, self-help group, PACS or co-operative can keep its member list here and sell everyone’s produce as one lot.": "FPO, स्वयं सहायता समूह, PACS या सहकारी समिति यहाँ अपनी सदस्य सूची रख सकती है और सबकी उपज एक साथ बेच सकती है।",
   "An account with that email already exists": "इस ईमेल का खाता पहले से है",
   "An order counts as a sale once it is delivered.": "माल पहुँचने के बाद ही ऑर्डर बिक्री माना जाता है।",
-  "Answers can be wrong. Questions may go to OpenAI, so leave out phone numbers and bank details.": "जवाब गलत हो सकते हैं। सवाल OpenAI को जा सकते हैं, इसलिए फ़ोन नंबर और बैंक की जानकारी न लिखें।",
+  "Answers can be wrong. Leave out phone numbers, emails and bank details.": "जवाब गलत हो सकते हैं। फ़ोन नंबर, ईमेल और बैंक की जानकारी न लिखें।",
   "Any amount": "कोई भी मात्रा",
   "Any market": "कोई भी बाज़ार",
   "Anything buyers should know": "खरीदारों को जो जानना चाहिए",
@@ -811,5 +811,10 @@
   "The smallest order is {n} {field}": "न्यूनतम ऑर्डर {n} {field} है",
   "You have already reviewed this order": "आप इस ऑर्डर की समीक्षा कर चुके हैं",
   "Commodity not found": "यह फ़सल नहीं मिली",
-  "Driver not found": "चालक नहीं मिला"
+  "Driver not found": "चालक नहीं मिला",
+  "For location-specific questions, sharing your location helps give more accurate advice. We will not force it — here is a general answer instead.": "जगह से जुड़े सवालों के लिए अपना स्थान साझा करने से ज़्यादा सही सलाह मिल सकती है। हम ज़ोर नहीं देंगे — इसके बजाय यहाँ सामान्य जवाब है।",
+  "No thanks": "नहीं, धन्यवाद",
+  "Share my location": "मेरा स्थान साझा करें",
+  "Share your location for advice tailored to your district, or continue with a general answer.": "अपने ज़िले के हिसाब से सलाह के लिए अपना स्थान साझा करें, या सामान्य जवाब के साथ आगे बढ़ें।",
+  "You can also ask": "आप यह भी पूछ सकते हैं"
 }

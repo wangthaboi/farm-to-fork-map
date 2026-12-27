@@ -547,6 +547,9 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-form input::placeholder { color: rgb(var(--c-hint)); opacity: 1; }
 .chat-form .btn { @apply h-11 w-11 shrink-0 !min-h-0 !p-0; }
 .chat-form p { @apply mt-2 text-xs text-muted-foreground; }
+.chat-skeleton { @apply flex w-full max-w-[32rem] flex-col gap-2.5 py-1; }
+.chat-skeleton-line { @apply block h-3.5 rounded-full bg-muted; background-image: linear-gradient(90deg, rgb(var(--c-border) / .35) 25%, rgb(var(--c-border) / .75) 50%, rgb(var(--c-border) / .35) 75%); background-size: 200% 100%; animation: chat-shimmer 1.4s ease-in-out infinite; }
+@keyframes chat-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .assistant-page { @apply mx-auto flex w-full max-w-3xl flex-1 flex-col gap-7 bg-canvas px-5 pt-9 sm:px-8 sm:pt-12; }
 .assistant-page .chat { @apply bg-canvas; }
@@ -572,7 +575,7 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-panel .chat-form { @apply border-t border-border px-4 py-3; }
 .ask-list { @apply divide-y divide-border border-y border-border; }
 .ask-list a { @apply block py-5 text-xl font-semibold text-forest; }
-@media (prefers-reduced-motion: reduce) { .chat-button, .chat-panel { transition-property: opacity; } @starting-style { .chat-panel { transform: none; } } }
+@media (prefers-reduced-motion: reduce) { .chat-button, .chat-panel { transition-property: opacity; } @starting-style { .chat-panel { transform: none; } } .chat-skeleton-line { animation: none; } }
 
 /* Someone who sets their browser to very large text on a small phone. An em here is the reader's own text size, so ordinary phones never match. */
 @media (max-width: 18em) {
