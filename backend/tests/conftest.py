@@ -8,6 +8,7 @@ _folder = tempfile.mkdtemp(prefix="f2f-test-")
 os.environ |= {
     "DATABASE_URL": f"sqlite:///{_folder}/test.db".replace("\\", "/"), "UPLOAD_DIR": f"{_folder}/uploads", "CACHE_DIR": f"{_folder}/cache",
     "SITE_URL": "http://testserver", "ORS_API_KEY": "", "DATA_GOV_API_KEY": "", "SMTP_HOST": "", "OPENAI_API_KEY": "",
+    "ASK_KISAN_API_URL": "", "ASK_KISAN_SERVICE_KEY": "",
 }
 
 import pytest
