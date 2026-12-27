@@ -7,7 +7,7 @@ from app.db import Base
 
 
 def now() -> datetime:
-    """Naive UTC, second precision: MySQL DATETIME drops fractions and SQLite drops the zone."""
+    """Naive UTC, second precision: SQLite drops the zone, so Postgres keeps none either."""
     return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
 
 

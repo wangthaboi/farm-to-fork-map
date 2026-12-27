@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 
 from app.api import account, admin, assistant, groups, hills, insights, intelligence, market, moderation, public, reports, trips
 from app.auth import Db, limiter
@@ -39,6 +40,12 @@ app = FastAPI(title="AskKisan API", version="1.0.0", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.exception_handler(DataError)
+def impossible_value(_: Request, error: DataError):
+    """Postgres refuses what SQLite lets through, such as a number too large for its column."""
+    return JSONResponse({"detail": "That value is not valid"}, 422)
 
 
 @app.middleware("http")

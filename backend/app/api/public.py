@@ -102,7 +102,7 @@ def district_today(request: Request, district_id: int, db: Db):
     district = find(db, District, district_id)
     newest = {}
     for price in db.scalars(
-        select(Price).where(Price.district_id == district.id, Price.level == "mandi").order_by(Price.on_date.desc()).limit(200)
+        select(Price).where(Price.district_id == district.id, Price.level == "mandi").order_by(Price.on_date.desc(), Price.id.desc()).limit(200)
     ):
         newest.setdefault(price.product.lower(), price)
     return {

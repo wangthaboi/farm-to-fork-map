@@ -39,9 +39,10 @@ def update_tables() -> None:
     if tables and IS_SQLITE:
         file = Path(engine.url.database)
         shutil.copy2(file, file.with_name(f"{file.stem}.before-{newest}{file.suffix}"))
-    if tables and version is None:
-        # Made before versions were recorded, with exactly the tables of the first version.
-        command.stamp(setup, "0001")
+        if version is None:
+            # Made before versions were recorded, with exactly the tables of the first version.
+            # Never on Postgres: tables without a version there belong to another project, and the update stops at the first one.
+            command.stamp(setup, "0001")
     command.upgrade(setup, "head")
 
 

@@ -3,6 +3,7 @@ from conftest import ADMIN
 from sqlalchemy.exc import OperationalError
 
 from app import seed
+from app.db import engine
 
 
 def sign_in(client, password, email=ADMIN[0]):
@@ -54,7 +55,7 @@ def test_someone_elses_email_is_refused_before_the_password(join, monkeypatch, c
     seed.ask_admin(None)
     said = capsys.readouterr().out
     assert "already belongs to a producer or buyer" in said and "Nothing shows while you type" in said and "star" not in said
-    assert "test.db" in said
+    assert engine.url.database in said
 
 
 def test_a_busy_database_is_explained_and_tried_again(monkeypatch, capsys):

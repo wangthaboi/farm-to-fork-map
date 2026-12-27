@@ -36,7 +36,7 @@ Every producer, facility, buyer, route and price sits on one map of the real sup
 - No online payment. An enquiry is never described as a sale.
 - Zooming in must reveal street-level detail anywhere in India. India's official outline is always shown.
 - Unmapped districts are dark silhouettes, "like a game map"; a district lights up when its first profile is published.
-- React, Vite, Tailwind and MapLibre through mapcn in front; FastAPI with SQLite or MySQL behind.
+- React, Vite, Tailwind and MapLibre through mapcn in front; FastAPI with Supabase Postgres behind, or a SQLite file on one computer.
 
 ## Brand Commitments
 

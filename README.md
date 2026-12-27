@@ -104,20 +104,44 @@ Copy `backend/.env.example` to `backend/.env`, fill in what you have, and restar
 | Ask Kisan AI, the assistant | An OpenAI key. Without it, the assistant finds listings, people and prices, but does not answer farming questions |
 | SMS alerts | Not built in. Needs DLT registration and a chosen provider |
 
+## Use Supabase for the database
+
+While `DATABASE_URL` is blank, the site uses the file `backend/data.db`. To move to Supabase:
+
+1. Make a new, empty project on supabase.com. It cannot be the one ASK_KISAN uses: both have tables named `districts` and `vector_embeddings`.
+2. Close the site, then write everything it holds into one file. In `backend`:
+
+   ```powershell
+   .venv\Scripts\pip install -r requirements.txt; .venv\Scripts\python -m app.supabase_sql
+   ```
+
+   This makes `backend/supabase.private.sql`. It holds accounts, so never share it; Git ignores it. To start without your records, use `backend/supabase.sql` instead (districts, crop names and the assistant's notes).
+3. In Supabase, open SQL Editor, paste the whole file and run it once. If anything fails, nothing is changed.
+4. In Supabase, click **Connect** and copy the **Session pooler** address into `DATABASE_URL` in `backend/.env`, as the example there shows. Start the site.
+5. If you used `supabase.sql`, create your administrator now (step 2 at the top).
+
+Every table is closed to Supabase's public web address, so only this site's server can read them. Uploaded photos stay in `backend/uploads`.
+
+After adding a migration, make `supabase.sql` again. In `backend`, with no `fresh.db` left from before:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///fresh.db"; .venv\Scripts\python -m app.supabase_sql supabase.sql --notes; Remove-Item Env:DATABASE_URL
+```
+
 ## Put it online
 
 - Use HTTPS and set `SITE_URL` to the public address. Phones share GPS with HTTPS sites only.
 - **Search engines:** `/sitemap.xml` is made from the published pages and uses `SITE_URL`. Give its address to Google Search Console.
 - Write the texts for `/terms`, `/privacy` and `/data-retention` in `frontend/src/pages/LegalPage.jsx`. They are placeholders.
-- MySQL: `DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST/farm_to_fork?charset=utf8mb4`. MySQL 8 also needs `.venv\Scripts\pip install cryptography` in `backend`. Not yet tried on a real MySQL server.
+- Database: use Supabase, as described above.
 - Run **one** worker. Alerts, mandi prices and GPS clean-up run inside it.
 - Behind a proxy, let it send `X-Forwarded-For`, or every visitor shares one rate limit. If it runs on another machine, also start the site with `--host 0.0.0.0 --forwarded-allow-ips=ITS-ADDRESS` and let the firewall accept only that machine.
-- Back up the database (`backend/data.db` or MySQL) and `backend/uploads` every day.
+- Back up the database (`backend/data.db`, or Supabase: its free plan makes no backups for you to restore) and `backend/uploads` every day.
 - **Map:** streets come from OpenFreeMap and hills from Mapterhorn. Both are free, also for commercial use, but promise no uptime. If they are down, lists and profiles still work.
 - Hill pictures are shrunk and kept in `backend/cache`. It can grow to about 2 GB; it is safe to delete.
 - **Weather:** Open-Meteo is free for non-commercial use only. Buy its plan or change `backend/app/jobs/weather.py` before you earn from the site.
 - **Assistant:** `ASSISTANT_DAILY_LIMIT` in `backend/.env` caps written answers per day (300 unless you change it). Set a spending limit in your OpenAI account too.
-- The database updates itself on start. A SQLite file is copied first (for example `data.before-0005.db`). Back up MySQL yourself.
+- The database updates itself on start. A SQLite file is copied first (for example `data.before-0005.db`). Back up Supabase yourself before an update.
 
 ## Check a change
 
@@ -125,6 +149,8 @@ Copy `backend/.env.example` to `backend/.env`, fill in what you have, and restar
 cd backend; .venv\Scripts\python -m pytest -q
 cd ..\frontend; npm run build
 ```
+
+The tests use a SQLite file. To run them on Postgres too, set `$env:TEST_DATABASE_URL` to any Postgres server, for example `postgresql://postgres:PASSWORD@localhost:5432/postgres`. They make databases of their own there and remove them.
 
 The build fails if a public phrase lacks a Nepali, Hindi or Bengali translation (`frontend/src/locales`).
 

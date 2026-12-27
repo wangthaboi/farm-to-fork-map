@@ -190,7 +190,7 @@ def newest_prices(db: Session, crop: Commodity, place: dict | None) -> list[dict
     if place:
         query = query.where(or_(Price.district_id.in_(place["districts"]), Price.district_id.is_(None)))
     rows = [{"level": p.level, "price": p.price, "unit": p.unit, "on_date": p.on_date, "place": p.place, "source": p.source}
-            for p in db.scalars(query.order_by(Price.on_date.desc()).limit(300))]
+            for p in db.scalars(query.order_by(Price.on_date.desc(), Price.id.desc()).limit(300))]
     rows += [{k: p[k] for k in ("level", "price", "unit", "on_date")} | {"place": None, "source": "Producers’ profiles"} for p in ([] if place else profile_prices(db, crop.name, crop.id))]
     newest = {}
     for row in sorted(rows, key=lambda r: r["on_date"], reverse=True):
