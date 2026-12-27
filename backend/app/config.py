@@ -24,6 +24,11 @@ CHAT_MODEL = os.getenv("CHAT_MODEL") or "gpt-4.1-mini"
 # Answers written by OpenAI in one day, for all visitors together. After that the assistant only searches the site.
 ASSISTANT_DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT") or 300)
 
+# Ask Kisan AI remote RAG backend (/query endpoint via cloudflared tunnel or custom domain).
+ASK_KISAN_API_URL = (os.getenv("ASK_KISAN_API_URL") or "").strip().rstrip("/")
+ASK_KISAN_TIMEOUT_SECONDS = float(os.getenv("ASK_KISAN_TIMEOUT_SECONDS") or 25)
+ASK_KISAN_SERVICE_KEY = (os.getenv("ASK_KISAN_SERVICE_KEY") or "").strip()
+
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT") or 587)
 SMTP_USER = os.getenv("SMTP_USER", "")

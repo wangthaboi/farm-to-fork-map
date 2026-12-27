@@ -702,6 +702,9 @@ class QuestionIn(BaseModel):
     language: Literal["en", "ne", "hi", "bn"] = "en"
     page: str = Field(default="", max_length=300)
     history: list[SaidIn] = Field(default=[], max_length=8)
+    session_id: str | None = Field(default=None, max_length=128)
+    location: str | None = Field(default=None, max_length=120)
+    location_declined: bool = False
 
 
 class KnowledgeIn(BaseModel):
