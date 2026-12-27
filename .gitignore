@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.env*
+!.env.example
+*.db*
+backend/uploads/
+backend/cache/
+frontend/drawings/work/
+frontend/drawings/out/
+# Notes and add-ons of the design tools, not part of the site
+.agents/
+.claude/
+.impeccable/
+.taste-skill/
+skills-lock.json

@@ -1,0 +1,50 @@
+import { lazy, useSyncExternalStore } from 'react'
+import { local, tab } from './store'
+
+// The site has two complete designs. The server writes the chosen one into <html data-look>.
+// ?look=paper or ?look=green shows a design in this browser tab only; ?look=off ends that.
+const LOOKS = ['green', 'paper']
+const page = document.documentElement
+const given = page.dataset.look ?? ''
+local.set('design', given)
+const here = new URL(window.location.href)
+const asked = here.searchParams.get('look')
+if (asked) {
+  if (LOOKS.includes(asked)) tab.set('look', asked)
+  else tab.drop('look')
+  here.searchParams.delete('look')
+  window.history.replaceState(null, '', here)
+}
+export const preview = LOOKS.includes(asked || tab.get('look')) ? asked || tab.get('look') : null
+export const look = preview ?? (LOOKS.includes(page.dataset.look) ? page.dataset.look : 'green')
+page.dataset.look = look
+
+// A visitor downloads the design in use, never both.
+export const design = look === 'paper' ? import('./looks/paper') : import('./looks/green')
+/** A part that each design draws its own way. */
+export const part = (pick) => lazy(() => design.then((m) => ({ default: pick(m) })))
+
+// Light and dark, in both designs. Light comes first; index.html puts the visitor's own choice on the page before anything is drawn.
+const watching = new Set()
+/** The browser's own bar takes the colour of the page's header. */
+export const tint = () => { document.querySelector('meta[name=theme-color]').content = `rgb(${getComputedStyle(page).getPropertyValue('--c-surface').trim().replaceAll(' ', ', ')})` }
+function show(dark) {
+  page.classList.add('still')
+  page.dataset.theme = dark ? 'dark' : 'light'
+  tint()
+  requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove('still')))
+  for (const tell of watching) tell()
+}
+export function setDark(dark) {
+  local.set('theme', dark ? 'dark' : 'light')
+  show(dark)
+}
+window.addEventListener('storage', (e) => { if (e.key === 'theme') show(e.newValue === 'dark') }) // another tab changed it
+// The Back button can show a page as it was left, before a change of design or of light and dark.
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return
+  if (local.get('design') === given) show(local.get('theme') === 'dark')
+  else window.location.reload()
+})
+const watch = (tell) => { watching.add(tell); return () => watching.delete(tell) }
+export const useDark = () => useSyncExternalStore(watch, () => page.dataset.theme === 'dark')

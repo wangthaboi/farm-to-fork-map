@@ -1,0 +1,147 @@
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { api } from '../api'
+import { useI18n } from '../i18n'
+import { Icon } from '../icons'
+import LiveMap from '../map/LiveMap'
+import { Districts, Focus, Pins } from '../map/Places'
+import { TYPES } from '../options'
+import { useMeaning, withParam } from '../search'
+import { Notice, useLoad } from '../ui'
+
+const NONE = []
+const VIEW = { center: [88.42, 27.1], zoom: 7.6, pitch: 45, bearing: 0 }
+const KINDS = { producers: { label: 'Producers', test: (x) => x.producer }, buyers: { label: 'Buyers and processors', test: (x) => x.buyer }, services: { label: 'Facilities and services', test: (x) => !x.producer && !x.buyer } }
+const PURPOSE_KIND = { producers: 'producers', buyers: 'buyers', buy: 'producers' }
+const has = (p, text) => p.name.toLowerCase().includes(text) || p.products.some((x) => `${x.name} ${x.variety ?? ''} ${x.crop ?? ''}`.toLowerCase().includes(text))
+
+export default function ExplorePage() {
+  const { t, number } = useI18n()
+  const [params, setParams] = useSearchParams()
+  const { data, error } = useLoad(() => Promise.all([api('/districts'), api('/profiles'), api('/commodities')]))
+  const [districts, profiles, commodities] = data ?? [NONE, NONE, NONE]
+  const asked = params.get('q') ?? ''
+  const [text, setText] = useState(asked)
+  const meaning = useMeaning(asked)
+  const read = asked ? meaning : null // the same null every time: a new object would draw the pins again
+  const [selected, setSelected] = useState(null)
+  const [filtering, setFiltering] = useState(false)
+  const get = (key) => params.get(key) ?? ''
+  const set = (key, ...clear) => (e) => {
+    setSelected(null)
+    setParams((old) => {
+      const next = withParam(old, key, e.target.value)
+      for (const name of clear) next.delete(name)
+      return next
+    }, { replace: true })
+  }
+
+  useEffect(() => {
+    setText(asked)
+    setSelected(null)
+  }, [asked])
+
+  const crop = params.get('crop') ?? read?.crop ?? ''
+  const kind = params.get('kind') ?? PURPOSE_KIND[read?.purpose] ?? ''
+  const place = params.has('district') ? null : read?.place
+  const area = get('district') ? [Number(get('district'))] : place?.districts
+  const words = useDeferredValue((read?.text ?? '').toLowerCase())
+  const inCategory = useMemo(() => new Set(commodities.filter((c) => c.category === get('category')).map((c) => c.name)), [commodities, get('category')])
+  const shown = useMemo(() => {
+    const byName = words && profiles.some((p) => has(p, words)) // "Himalaya Growers" is a name; "show me farmers" is not
+    return profiles.filter((p) => (
+      (!crop || p.products.some((x) => x.crop === crop || x.name.toLowerCase() === crop.toLowerCase()))
+      && (!get('category') || p.products.some((x) => inCategory.has(x.crop)))
+      && (!kind || KINDS[kind]?.test(TYPES[p.type]))
+      && (!get('type') || p.type === get('type'))
+      && (!area || area.includes(p.district_id))
+      && (!get('block') || p.block === get('block'))
+      && (!get('village') || p.village === get('village'))
+      && (!get('market') || p.markets.includes(get('market')))
+      && (!words || (byName ? has(p, words) : !!read?.purpose))
+    ))
+  }, [profiles, params, read, words, inCategory])
+
+  const { data: detail } = useLoad(() => (selected ? api(`/profiles/${selected.id}`) : Promise.resolve(null)), [selected?.id])
+  const choose = (p) => { setSelected(p); document.getElementById('chosen')?.scrollIntoView({ block: 'nearest' }) }
+  const local = profiles.filter((p) => !area || area.includes(p.district_id))
+  const unique = (list) => [...new Set(list.filter(Boolean))].sort()
+  const crops = unique([...commodities.map((c) => c.name), ...profiles.flatMap((p) => p.products.map((x) => x.crop ?? x.name))])
+  const filters = [
+    ['crop', 'Product', crops.map((x) => [x, t(x)]), 'All products', ['category']],
+    ['kind', 'Who', Object.entries(KINDS).map(([k, x]) => [k, t(x.label)]), 'Everyone', ['type']],
+    ['type', 'Type', Object.entries(TYPES).filter(([, x]) => !kind || KINDS[kind].test(x)).map(([k, x]) => [k, t(x.label)]), 'All types', []],
+    ['district', 'District', districts.map((d) => [d.id, d.name]), 'All districts', ['block', 'village']],
+    ['block', 'Block', unique(local.map((p) => p.block)).map((x) => [x, x]), 'All blocks', ['village']],
+    ['village', 'Village', unique(local.filter((p) => !get('block') || p.block === get('block')).map((p) => p.village)).map((x) => [x, x]), 'All villages', []],
+    ['market', 'Sells to', unique(profiles.flatMap((p) => p.markets)).map((x) => [x, x]), 'Any market', []],
+  ].filter(([key, , options]) => options.length || get(key))
+  const values = { crop, kind, district: area?.length === 1 ? area[0] : '' }
+  const active = filters.filter(([key]) => get(key)).length
+  const understood = [crop && t(crop), read?.kilos && `${number(read.kilos)} ${t('kg')}`, place && t(place.name)].filter(Boolean)
+
+  return (
+    <div className="explore">
+      <h1 className="sr-only">{t('Marketplace map')}</h1>
+      <LiveMap className="explore-map" label={t('Map of India with producers and their supply chain')} view={VIEW} scroll>
+        <Districts districts={districts} />
+        <Pins profiles={shown} selected={selected} onSelect={choose} />
+        <Focus selected={selected} routes={detail?.id === selected?.id ? detail?.routes : null} area={area} />
+      </LiveMap>
+      <section aria-label={t('Search')} className="explore-side">
+        <form role="search" onSubmit={(e) => { e.preventDefault(); setParams(text.trim() ? { q: text.trim() } : {}) }} className="flex gap-2">
+          <input type="search" className="input !rounded-full !px-5" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} aria-label={t('What agricultural product, supplier, buyer or market are you looking for?')} placeholder={t('For example: 500 kg ginger')} />
+          <button className="btn !px-4" aria-label={t('Search')}><Icon name="search" /></button>
+        </form>
+        <div className="flex items-center gap-3">
+          <p className="mr-auto font-semibold" aria-live="polite">{data && (understood.length ? t('{n} for {what}', { n: number(shown.length), what: understood.join(', ') }) : t('{n} on the map', { n: number(shown.length) }))}</p>
+          {(active > 0 || asked) && <button type="button" className="link text-sm" onClick={() => { setSelected(null); setParams({}) }}>{t('Clear')}</button>}
+          <button type="button" className="btn-quiet !min-h-[2.75rem] !px-4" aria-expanded={filtering} aria-controls="filters" onClick={() => setFiltering(!filtering)}><Icon name="filter" size={18} />{t('Filters')}{active > 0 && ` (${number(active)})`}</button>
+        </div>
+        {filtering && (
+          <div id="filters" className="grid grid-cols-2 gap-3">
+            {filters.map(([key, label, options, all, clear]) => (
+              <label key={key} className="text-sm font-semibold">{t(label)}
+                <select className="input mt-1 font-normal" value={values[key] || get(key)} onChange={set(key, ...clear)}>
+                  <option value="">{t(all)}</option>
+                  {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+        <Notice error={error} />
+        {selected && (
+          <article id="chosen" className="space-y-3 rounded-2xl p-5" style={{ background: 'var(--field)' }} aria-live="polite">
+            <div className="flex items-start gap-3">
+              <h2 className="mr-auto">{selected.name}</h2>
+              <button type="button" className="lit -m-2 grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label={t('Close')} onClick={() => setSelected(null)}><Icon name="close" /></button>
+            </div>
+            <p>{t(TYPES[selected.type].label)}, {[selected.village, selected.block, selected.district].filter(Boolean).join(', ')}</p>
+            {selected.products.length > 0 && <p className="font-semibold">{[...new Set(selected.products.map((x) => t(x.crop ?? x.name)))].join(', ')}</p>}
+            <p className="text-sm">{t(selected.verified ? 'Checked by our team' : 'Not verified yet')}{selected.approximate && ` · ${t('Location is approximate')}`}</p>
+            <Link className="btn w-full" to={`/profiles/${selected.id}`}>{t('See full profile')}</Link>
+          </article>
+        )}
+        {data && shown.length === 0 && (
+          <div className="space-y-3 py-4">
+            {profiles.length === 0
+              ? <p>{t('We are adding the first producers in Darjeeling, Kalimpong and Sikkim. Each district lights up when its first profile is published.')}</p>
+              : <p>{t('Nobody on the map matches this yet. Try another place, or remove a filter.')}</p>}
+            <Link className="link" to="/dashboard?tab=profiles">{t('Do you grow or sell this? Add yourself')}</Link>
+          </div>
+        )}
+        <ul className="-mx-2 min-h-0 flex-1 space-y-0.5 lg:-mx-5 lg:overflow-y-auto lg:px-5 lg:py-3">
+          {shown.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => choose(p)} aria-pressed={selected?.id === p.id} className="result">
+                <i><Icon name={p.type} /></i>
+                <span className="min-w-0"><b className="block font-semibold">{p.name}</b><span className="muted">{t(TYPES[p.type].label)}, {p.district}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

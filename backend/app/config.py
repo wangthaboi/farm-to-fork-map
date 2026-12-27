@@ -1,0 +1,31 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
+load_dotenv(BACKEND_DIR / ".env")
+
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{(BACKEND_DIR / 'data.db').as_posix()}"
+# A database file with "demo" in its name holds made-up records, and every page says so.
+IS_DEMO = "demo" in DATABASE_URL.rsplit("/", 1)[-1]
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or BACKEND_DIR / "uploads")
+CACHE_DIR = Path(os.getenv("CACHE_DIR") or BACKEND_DIR / "cache")
+SITE_URL = (os.getenv("SITE_URL") or "http://localhost:8000").rstrip("/")
+COOKIE_SECURE = SITE_URL.startswith("https://")
+
+ORS_API_KEY = os.getenv("ORS_API_KEY", "")
+DATA_GOV_API_KEY = os.getenv("DATA_GOV_API_KEY", "")
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small"
+CHAT_MODEL = os.getenv("CHAT_MODEL") or "gpt-4.1-mini"
+# Answers written by OpenAI in one day, for all visitors together. After that the assistant only searches the site.
+ASSISTANT_DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT") or 300)
+
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT") or 587)
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM") or SMTP_USER

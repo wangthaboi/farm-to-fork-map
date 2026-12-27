@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+# Kept as they are: Excel writes and reads these.
+*.csv -text

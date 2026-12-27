@@ -1,0 +1,30 @@
+{
+  "name": "ask-kisan",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node check-locales.js && vite build",
+    "draw": "node drawings/draw.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@vitejs/plugin-react": "^6.1.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "maplibre-gl": "^6.23.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.0.0",
+    "tailwind-merge": "^2.6.2",
+    "vite": "^8.2.2"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.5.4",
+    "postcss": "^8.5.26",
+    "tailwindcss": "^3.4.19"
+  }
+}
