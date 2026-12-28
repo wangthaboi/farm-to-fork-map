@@ -742,49 +742,55 @@ INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can
 
 INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (11, 'producer', 'assistant', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (12, 'business', 'profiles', true, true, true, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (12, 'producer', 'transport', true, true, true, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (13, 'business', 'listings', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (13, 'business', 'profiles', true, true, true, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (14, 'business', 'requirements', true, true, true, true, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (14, 'business', 'listings', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (15, 'business', 'offers', true, false, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (15, 'business', 'requirements', true, true, true, true, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (16, 'business', 'deals', true, true, true, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (16, 'business', 'offers', true, false, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (17, 'business', 'reviews', true, true, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (17, 'business', 'deals', true, true, true, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (18, 'business', 'favourites', true, true, false, true, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (18, 'business', 'reviews', true, true, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (19, 'business', 'reports', false, true, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (19, 'business', 'favourites', true, true, false, true, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (20, 'business', 'prices', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (20, 'business', 'reports', false, true, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (21, 'business', 'intelligence', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (21, 'business', 'prices', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (22, 'business', 'assistant', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (22, 'business', 'intelligence', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (23, 'consumer', 'profiles', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (23, 'business', 'assistant', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (24, 'consumer', 'listings', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (24, 'business', 'transport', true, true, true, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (25, 'consumer', 'requirements', true, true, true, true, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (25, 'consumer', 'profiles', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (26, 'consumer', 'offers', true, false, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (26, 'consumer', 'listings', true, false, false, false, 'all');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (27, 'consumer', 'deals', true, true, true, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (27, 'consumer', 'requirements', true, true, true, true, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (28, 'consumer', 'reviews', true, true, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (28, 'consumer', 'offers', true, false, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (29, 'consumer', 'favourites', true, true, false, true, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (29, 'consumer', 'deals', true, true, true, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (30, 'consumer', 'reports', false, true, false, false, 'own');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (30, 'consumer', 'reviews', true, true, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (31, 'consumer', 'prices', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (31, 'consumer', 'favourites', true, true, false, true, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (32, 'consumer', 'intelligence', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (32, 'consumer', 'reports', false, true, false, false, 'own');
 
-INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (33, 'consumer', 'assistant', true, false, false, false, 'all');
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (33, 'consumer', 'prices', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (34, 'consumer', 'intelligence', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (35, 'consumer', 'assistant', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (36, 'consumer', 'transport', false, false, false, false, 'none');
 
 SELECT setval(pg_get_serial_sequence('role_permissions', 'id'), (SELECT max(id) FROM role_permissions));
 
@@ -847,6 +853,188 @@ END $$;
 
 UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
 
+-- Running upgrade 0008 -> 0009
+
+CREATE TABLE analyses (
+    id SERIAL NOT NULL, 
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+    question TEXT, 
+    commodity_id INTEGER, 
+    district_id INTEGER, 
+    model VARCHAR(60), 
+    why VARCHAR(10), 
+    facts JSON NOT NULL, 
+    result JSON, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(commodity_id) REFERENCES commodities (id) ON DELETE SET NULL, 
+    FOREIGN KEY(district_id) REFERENCES districts (id)
+);
+
+CREATE INDEX ix_analyses_created_at ON analyses (created_at);
+
+CREATE TABLE clusters (
+    id SERIAL NOT NULL, 
+    published BOOLEAN NOT NULL, 
+    name VARCHAR(160) NOT NULL, 
+    kind VARCHAR(12) NOT NULL, 
+    commodity_id INTEGER, 
+    district_id INTEGER NOT NULL, 
+    boundary JSON NOT NULL, 
+    note TEXT, 
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(commodity_id) REFERENCES commodities (id) ON DELETE SET NULL, 
+    FOREIGN KEY(district_id) REFERENCES districts (id)
+);
+
+CREATE INDEX ix_clusters_published ON clusters (published);
+
+CREATE TABLE cluster_members (
+    id SERIAL NOT NULL, 
+    cluster_id INTEGER NOT NULL, 
+    profile_id INTEGER NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(cluster_id) REFERENCES clusters (id) ON DELETE CASCADE, 
+    FOREIGN KEY(profile_id) REFERENCES profiles (id) ON DELETE CASCADE, 
+    CONSTRAINT in_a_cluster_once UNIQUE (cluster_id, profile_id)
+);
+
+CREATE INDEX ix_cluster_members_profile_id ON cluster_members (profile_id);
+
+CREATE TABLE facilities (
+    id SERIAL NOT NULL, 
+    profile_id INTEGER NOT NULL, 
+    kind VARCHAR(20) NOT NULL, 
+    name VARCHAR(160) NOT NULL, 
+    capacity FLOAT, 
+    used FLOAT, 
+    used_on DATE, 
+    shared BOOLEAN NOT NULL, 
+    handles VARCHAR(200), 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_facilities_kind ON facilities (kind);
+
+CREATE INDEX ix_facilities_profile_id ON facilities (profile_id);
+
+CREATE TABLE hauls (
+    id SERIAL NOT NULL, 
+    profile_id INTEGER, 
+    driver_id INTEGER, 
+    kind VARCHAR(10) NOT NULL, 
+    status VARCHAR(10) NOT NULL, 
+    from_name VARCHAR(160) NOT NULL, 
+    from_lat FLOAT NOT NULL, 
+    from_lng FLOAT NOT NULL, 
+    to_name VARCHAR(160) NOT NULL, 
+    to_lat FLOAT NOT NULL, 
+    to_lng FLOAT NOT NULL, 
+    leave_on DATE NOT NULL, 
+    flexible_days INTEGER NOT NULL, 
+    kg FLOAT NOT NULL, 
+    refrigerated BOOLEAN NOT NULL, 
+    vehicle VARCHAR(60), 
+    goods VARCHAR(100), 
+    note TEXT, 
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(driver_id) REFERENCES drivers (id) ON DELETE CASCADE, 
+    FOREIGN KEY(profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_hauls_leave_on ON hauls (leave_on);
+
+CREATE INDEX ix_hauls_profile_id ON hauls (profile_id);
+
+CREATE INDEX ix_hauls_status ON hauls (status);
+
+CREATE TABLE herds (
+    id SERIAL NOT NULL, 
+    profile_id INTEGER NOT NULL, 
+    animal VARCHAR(20) NOT NULL, 
+    breed VARCHAR(100), 
+    count INTEGER NOT NULL, 
+    in_milk INTEGER, 
+    litres_a_day FLOAT, 
+    vaccinated_on DATE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_herds_profile_id ON herds (profile_id);
+
+CREATE TABLE tree_stands (
+    id SERIAL NOT NULL, 
+    profile_id INTEGER NOT NULL, 
+    species VARCHAR(100) NOT NULL, 
+    count INTEGER, 
+    acres FLOAT, 
+    planted_year INTEGER, 
+    harvest_from_year INTEGER, 
+    crop_below VARCHAR(100), 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_tree_stands_profile_id ON tree_stands (profile_id);
+
+CREATE TABLE facility_use (
+    id SERIAL NOT NULL, 
+    facility_id INTEGER NOT NULL, 
+    on_date DATE NOT NULL, 
+    used FLOAT NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(facility_id) REFERENCES facilities (id) ON DELETE CASCADE, 
+    CONSTRAINT one_reading_a_day UNIQUE (facility_id, on_date)
+);
+
+CREATE TABLE haul_matches (
+    id SERIAL NOT NULL, 
+    space_id INTEGER NOT NULL, 
+    load_id INTEGER NOT NULL, 
+    detour_km FLOAT NOT NULL, 
+    space_yes BOOLEAN, 
+    load_yes BOOLEAN, 
+    status VARCHAR(10) NOT NULL, 
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(load_id) REFERENCES hauls (id) ON DELETE CASCADE, 
+    FOREIGN KEY(space_id) REFERENCES hauls (id) ON DELETE CASCADE, 
+    CONSTRAINT matched_once UNIQUE (space_id, load_id)
+);
+
+CREATE INDEX ix_haul_matches_load_id ON haul_matches (load_id);
+
+CREATE INDEX ix_haul_matches_status ON haul_matches (status);
+
+ALTER TABLE haul_matches ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE facility_use ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE tree_stands ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE herds ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE hauls ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE facilities ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE cluster_members ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE clusters ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE analyses ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON TABLE haul_matches, facility_use, tree_stands, herds, hauls, facilities, cluster_members, clusters, analyses FROM anon, authenticated;
+    END IF;
+END $$;
+
+UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';
+
 INSERT INTO commodities (id, name, category, names, aliases, featured) VALUES
 (1, 'Large cardamom', 'spice', '{"hi": "बड़ी इलायची", "ne": "अलैंची", "bn": "বড় এলাচ"}', '["cardamom", "alaichi", "elaichi", "इलायची", "এলাচ"]', TRUE),
 (2, 'Ginger', 'spice', '{"hi": "अदरक", "ne": "अदुवा", "bn": "আদা"}', '["adrak", "aduwa", "ada"]', TRUE),
@@ -859,7 +1047,19 @@ INSERT INTO commodities (id, name, category, names, aliases, featured) VALUES
 (9, 'Rice', 'grain', '{"hi": "चावल", "ne": "चामल", "bn": "চাল"}', '["paddy", "dhan", "धान", "ধান"]', FALSE),
 (10, 'Cabbage', 'vegetable', '{"hi": "पत्ता गोभी", "ne": "बन्दा", "bn": "বাঁধাকপি"}', '["bandhakopi"]', FALSE),
 (11, 'Cauliflower', 'vegetable', '{"hi": "फूल गोभी", "ne": "काउली", "bn": "ফুলকপি"}', '["gobi", "gobhi"]', FALSE),
-(12, 'Tomato', 'vegetable', '{"hi": "टमाटर", "ne": "गोलभेंडा", "bn": "টমেটো"}', '["tamatar", "golbheda"]', FALSE);
+(12, 'Tomato', 'vegetable', '{"hi": "टमाटर", "ne": "गोलभेंडा", "bn": "টমেটো"}', '["tamatar", "golbheda"]', FALSE),
+(13, 'Milk', 'dairy', '{"hi": "दूध", "ne": "दूध", "bn": "দুধ"}', '["doodh", "dudh", "cow milk", "buffalo milk"]', FALSE),
+(14, 'Ghee', 'dairy', '{"hi": "घी", "ne": "घ्यू", "bn": "ঘি"}', '["ghiu", "clarified butter"]', FALSE),
+(15, 'Paneer', 'dairy', '{"hi": "पनीर", "ne": "पनिर", "bn": "পনির"}', '["cottage cheese"]', FALSE),
+(16, 'Chhurpi', 'dairy', '{"hi": "छुरपी", "ne": "छुर्पी", "bn": "ছুরপি"}', '["churpi", "chhurpi cheese"]', FALSE),
+(17, 'Egg', 'livestock', '{"hi": "अंडा", "ne": "अण्डा", "bn": "ডিম"}', '["anda"]', FALSE),
+(18, 'Chicken', 'livestock', '{"hi": "मुर्गी", "ne": "कुखुरा", "bn": "মুরগি"}', '["poultry", "murgi", "kukhura"]', FALSE),
+(19, 'Goat', 'livestock', '{"hi": "बकरी", "ne": "बाख्रा", "bn": "ছাগল"}', '["bakri", "khasi", "goat meat"]', FALSE),
+(20, 'Pig', 'livestock', '{"hi": "सूअर", "ne": "सुँगुर", "bn": "শূকর"}', '["pork", "sungur"]', FALSE),
+(21, 'Honey', 'livestock', '{"hi": "शहद", "ne": "मह", "bn": "মধু"}', '["shahad"]', FALSE),
+(22, 'Broom grass', 'agroforestry', '{"hi": "झाड़ू घास", "ne": "अम्रिसो", "bn": "ফুলঝাড়ু"}', '["amliso", "amriso"]', FALSE),
+(23, 'Bamboo', 'agroforestry', '{"hi": "बांस", "ne": "बाँस", "bn": "বাঁশ"}', '["bans"]', FALSE),
+(24, 'Chiraito', 'agroforestry', '{"hi": "चिरायता", "ne": "चिराइतो", "bn": "চিরতা"}', '["chirata", "chirayita", "swertia"]', FALSE);
 
 SELECT setval(pg_get_serial_sequence('commodities', 'id'), (SELECT max(id) FROM commodities));
 
@@ -1669,28 +1869,31 @@ INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can
 (9, 'producer', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
 (10, 'producer', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
 (11, 'producer', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
-(12, 'business', 'profiles', TRUE, TRUE, TRUE, FALSE, 'own'),
-(13, 'business', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
-(14, 'business', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
-(15, 'business', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
-(16, 'business', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
-(17, 'business', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
-(18, 'business', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
-(19, 'business', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
-(20, 'business', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
-(21, 'business', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
-(22, 'business', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
-(23, 'consumer', 'profiles', TRUE, FALSE, FALSE, FALSE, 'all'),
-(24, 'consumer', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
-(25, 'consumer', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
-(26, 'consumer', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
-(27, 'consumer', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
-(28, 'consumer', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
-(29, 'consumer', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
-(30, 'consumer', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
-(31, 'consumer', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
-(32, 'consumer', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
-(33, 'consumer', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all') ON CONFLICT DO NOTHING;
+(12, 'producer', 'transport', TRUE, TRUE, TRUE, FALSE, 'own'),
+(13, 'business', 'profiles', TRUE, TRUE, TRUE, FALSE, 'own'),
+(14, 'business', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
+(15, 'business', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
+(16, 'business', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
+(17, 'business', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
+(18, 'business', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
+(19, 'business', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
+(20, 'business', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
+(21, 'business', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
+(22, 'business', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
+(23, 'business', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
+(24, 'business', 'transport', TRUE, TRUE, TRUE, FALSE, 'own'),
+(25, 'consumer', 'profiles', TRUE, FALSE, FALSE, FALSE, 'all'),
+(26, 'consumer', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
+(27, 'consumer', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
+(28, 'consumer', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
+(29, 'consumer', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
+(30, 'consumer', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
+(31, 'consumer', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
+(32, 'consumer', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
+(33, 'consumer', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
+(34, 'consumer', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
+(35, 'consumer', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
+(36, 'consumer', 'transport', FALSE, FALSE, FALSE, FALSE, 'none') ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('role_permissions', 'id'), (SELECT max(id) FROM role_permissions));
 

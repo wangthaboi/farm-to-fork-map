@@ -122,6 +122,9 @@ class Profile(Base):
     district: Mapped[District] = relationship()
     owner: Mapped[User | None] = relationship()
     products: Mapped[list["Product"]] = relationship(cascade="all, delete-orphan", order_by="Product.id")
+    herds: Mapped[list["Herd"]] = relationship(cascade="all, delete-orphan", order_by="Herd.id")
+    trees: Mapped[list["TreeStand"]] = relationship(cascade="all, delete-orphan", order_by="TreeStand.id")
+    facilities: Mapped[list["Facility"]] = relationship(cascade="all, delete-orphan", order_by="Facility.id", back_populates="profile")
     photos: Mapped[list["Photo"]] = relationship(
         cascade="all, delete-orphan", order_by="Photo.id",
         primaryjoin="and_(Photo.profile_id == Profile.id, Photo.listing_id.is_(None))",
@@ -145,6 +148,74 @@ class Product(Base):
     cost_price: Mapped[float | None]
     farm_gate_price: Mapped[float | None]
     commodity: Mapped[Commodity | None] = relationship()
+
+
+class Herd(Base):
+    """One kind of animal that a producer keeps. For bees, count is the number of hives."""
+
+    __tablename__ = "herds"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    animal: Mapped[str] = mapped_column(String(20))
+    breed: Mapped[str | None] = mapped_column(String(100))
+    count: Mapped[int]
+    in_milk: Mapped[int | None]
+    litres_a_day: Mapped[float | None]
+    vaccinated_on: Mapped[date | None] = mapped_column(Date)
+
+
+class TreeStand(Base):
+    """Trees grown for produce, fodder or timber, often with a crop underneath."""
+
+    __tablename__ = "tree_stands"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    species: Mapped[str] = mapped_column(String(100))
+    count: Mapped[int | None]
+    acres: Mapped[float | None]
+    planted_year: Mapped[int | None]
+    harvest_from_year: Mapped[int | None]
+    crop_below: Mapped[str | None] = mapped_column(String(100))
+
+
+# Each kind is measured in one unit, so that capacities can be added up across an area.
+FACILITY_UNITS = {
+    "cold_storage": "tonnes", "godown": "tonnes", "milk_chilling": "litres", "processing": "kg a day", "drying": "kg a day",
+    "grading": "kg a day", "machine_hire": "machines",
+}
+
+
+class Facility(Base):
+    """Something a PACS, co-operative or other profile runs that others could use, such as a godown or a dryer."""
+
+    __tablename__ = "facilities"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    capacity: Mapped[float | None]
+    # How much is taken now, and since when. Kept up to date by the owner without a review.
+    used: Mapped[float | None]
+    used_on: Mapped[date | None] = mapped_column(Date)
+    shared: Mapped[bool] = mapped_column(default=False)
+    handles: Mapped[str | None] = mapped_column(String(200))
+    profile: Mapped[Profile] = relationship(back_populates="facilities")
+    history: Mapped[list["FacilityUse"]] = relationship(cascade="all, delete-orphan", order_by="FacilityUse.on_date")
+
+    @property
+    def unit(self) -> str:
+        return FACILITY_UNITS[self.kind]
+
+
+class FacilityUse(Base):
+    """How full a facility was on one day."""
+
+    __tablename__ = "facility_use"
+    __table_args__ = (UniqueConstraint("facility_id", "on_date", name="one_reading_a_day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    facility_id: Mapped[int] = mapped_column(ForeignKey("facilities.id", ondelete="CASCADE"))
+    on_date: Mapped[date] = mapped_column(Date)
+    used: Mapped[float]
 
 
 class Photo(Base):
@@ -479,6 +550,96 @@ class Opportunity(Base):
     # The suggestion it was written from, such as "processor:12:309".
     origin: Mapped[str | None] = mapped_column(String(60))
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+    commodity: Mapped[Commodity | None] = relationship()
+    district: Mapped[District | None] = relationship()
+
+
+class Cluster(Base):
+    """Producers of one product close together, or processing and storage close together. Found by the site, confirmed by the team."""
+
+    __tablename__ = "clusters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    published: Mapped[bool] = mapped_column(default=False, index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    kind: Mapped[str] = mapped_column(String(12))  # production, processing
+    commodity_id: Mapped[int | None] = mapped_column(ForeignKey("commodities.id", ondelete="SET NULL"))
+    district_id: Mapped[int] = mapped_column(ForeignKey("districts.id"))
+    boundary: Mapped[list] = mapped_column(JSON)  # [[lat, lng], ...]
+    note: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+    commodity: Mapped[Commodity | None] = relationship()
+    district: Mapped[District] = relationship()
+    members: Mapped[list["ClusterMember"]] = relationship(cascade="all, delete-orphan", order_by="ClusterMember.id")
+
+
+class ClusterMember(Base):
+    __tablename__ = "cluster_members"
+    __table_args__ = (UniqueConstraint("cluster_id", "profile_id", name="in_a_cluster_once"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"))
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    profile: Mapped[Profile] = relationship()
+
+
+class Haul(Base):
+    """One journey in one direction: free space in a vehicle ("space"), or goods that need one ("load")."""
+
+    __tablename__ = "hauls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Who offers or needs it: a profile, or a driver the team entered.
+    profile_id: Mapped[int | None] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # open, arranged, closed
+    from_name: Mapped[str] = mapped_column(String(160))
+    from_lat: Mapped[float]
+    from_lng: Mapped[float]
+    to_name: Mapped[str] = mapped_column(String(160))
+    to_lat: Mapped[float]
+    to_lng: Mapped[float]
+    leave_on: Mapped[date] = mapped_column(Date, index=True)
+    flexible_days: Mapped[int] = mapped_column(default=0)
+    kg: Mapped[float]
+    refrigerated: Mapped[bool] = mapped_column(default=False)
+    vehicle: Mapped[str | None] = mapped_column(String(60))
+    goods: Mapped[str | None] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    profile: Mapped[Profile | None] = relationship()
+    driver: Mapped[Driver | None] = relationship()
+
+
+class HaulMatch(Base):
+    """A load that fits a vehicle's journey. Both sides say yes here; the team then connects them."""
+
+    __tablename__ = "haul_matches"
+    __table_args__ = (UniqueConstraint("space_id", "load_id", name="matched_once"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    space_id: Mapped[int] = mapped_column(ForeignKey("hauls.id", ondelete="CASCADE"))
+    load_id: Mapped[int] = mapped_column(ForeignKey("hauls.id", ondelete="CASCADE"), index=True)
+    detour_km: Mapped[float]
+    # None until that side answers.
+    space_yes: Mapped[bool | None]
+    load_yes: Mapped[bool | None]
+    status: Mapped[str] = mapped_column(String(10), default="found", index=True)  # found, arranged, declined
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    space: Mapped[Haul] = relationship(foreign_keys=space_id)
+    load: Mapped[Haul] = relationship(foreign_keys=load_id)
+
+
+class Analysis(Base):
+    """One run of the analysis: the facts the site worked out, and what the AI made of them."""
+
+    __tablename__ = "analyses"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    question: Mapped[str | None] = mapped_column(Text)
+    commodity_id: Mapped[int | None] = mapped_column(ForeignKey("commodities.id", ondelete="SET NULL"))
+    district_id: Mapped[int | None] = mapped_column(ForeignKey("districts.id"))
+    model: Mapped[str | None] = mapped_column(String(60))
+    why: Mapped[str | None] = mapped_column(String(10))  # why there is no advice: off, limit, error
+    facts: Mapped[list] = mapped_column(JSON)
+    result: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     commodity: Mapped[Commodity | None] = relationship()
     district: Mapped[District | None] = relationship()
 

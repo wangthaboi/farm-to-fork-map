@@ -36,6 +36,7 @@ RESOURCES: tuple[str, ...] = (
     "prices",
     "intelligence",
     "assistant",
+    "transport",
 )
 
 # (can_view, can_create, can_edit, can_delete, scope)
@@ -52,6 +53,7 @@ DEFAULT_PERMISSIONS: dict[str, dict[str, tuple[bool, bool, bool, bool, str]]] = 
         "prices": (True, False, False, False, "all"),
         "intelligence": (True, False, False, False, "all"),
         "assistant": (True, False, False, False, "all"),
+        "transport": (True, True, True, False, "own"),
     },
     "business": {
         "profiles": (True, True, True, False, "own"),
@@ -65,6 +67,7 @@ DEFAULT_PERMISSIONS: dict[str, dict[str, tuple[bool, bool, bool, bool, str]]] = 
         "prices": (True, False, False, False, "all"),
         "intelligence": (True, False, False, False, "all"),
         "assistant": (True, False, False, False, "all"),
+        "transport": (True, True, True, False, "own"),
     },
     "consumer": {
         "profiles": (True, False, False, False, "all"),
@@ -78,6 +81,7 @@ DEFAULT_PERMISSIONS: dict[str, dict[str, tuple[bool, bool, bool, bool, str]]] = 
         "prices": (True, False, False, False, "all"),
         "intelligence": (True, False, False, False, "all"),
         "assistant": (True, False, False, False, "all"),
+        "transport": (False, False, False, False, "none"),
     },
 }
 

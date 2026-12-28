@@ -2,8 +2,8 @@
 
 from app.db import Session
 from app.models import (
-    Commodity, CustomerReview, Deal, District, Driver, Estimate, Knowledge, Listing, Message, Offer, Opportunity, Price, Profile, Report,
-    Requirement, Route, SoilTest, User,
+    Cluster, Commodity, CustomerReview, Deal, District, Driver, Estimate, Facility, Haul, HaulMatch, Knowledge, Listing, Message, Offer, Opportunity,
+    Price, Profile, Report, Requirement, Route, SoilTest, User,
 )
 
 # part of the address: (records, what one is called, how to name one)
@@ -17,6 +17,10 @@ THINGS = {
     "deals": (Deal, "the deal", lambda x: f"{x.product}, {x.buyer_name} and {x.profile.name}"),
     "messages": (Message, "the message", lambda x: f"about {x.deal.product} from the {x.sender}"),
     "routes": (Route, "the route", lambda x: x.name),
+    "facilities": (Facility, "the facility", lambda x: f"{x.name}, {x.profile.name}"),
+    "clusters": (Cluster, "the cluster", lambda x: x.name),
+    "hauls": (Haul, "the journey", lambda x: f"{x.from_name} to {x.to_name}, {x.leave_on:%d-%m-%Y}"),
+    "matches": (HaulMatch, "the shared load", lambda x: f"{x.load.from_name} to {x.load.to_name}, {x.load.leave_on:%d-%m-%Y}"),
     "drivers": (Driver, "the driver", lambda x: x.name),
     "prices": (Price, "the price", lambda x: f"{x.product}, {x.on_date:%d-%m-%Y}"),
     "soil": (SoilTest, "the soil test", lambda x: f"{x.village or x.district.name}, {x.tested_on:%d-%m-%Y}"),
@@ -39,6 +43,7 @@ DOING = {"POST": "Added", "PUT": "Changed", "DELETE": "Deleted"}
 WHOLE = {
     "POST knowledge/load": "Loaded the chatbot's notes",
     "POST import": "Imported profiles from a file",
+    "POST analysis": "Ran the analysis",
     "PUT me": "Changed their own details",
     "POST me/password": "Changed their own password",
 }
@@ -61,7 +66,7 @@ def describe(db: Session, method: str, path: str, sent: dict) -> str:
         return code
     model, kind, name = THINGS[part]
     if not number:
-        title = next((str(sent[key]) for key in ("name", "product", "gap", "title") if sent.get(key)), "")
+        title = next((str(sent[key]) for key in ("name", "product", "gap", "title", "from_name") if sent.get(key)), "")
         return f"Added {kind} {title}".strip()
     item = db.get(model, int(number))
     what = f"{kind} {name(item)}" if item else f"{kind} number {number}, since deleted"
@@ -77,7 +82,7 @@ def describe(db: Session, method: str, path: str, sent: dict) -> str:
         return f"{'Marked' if sent['mapping'] else 'Removed the mark'} as being mapped: {what}"
     if part == "deals" and "status" in sent and item and sent["status"] != item.status:
         return f"Set to {sent['status']}: {what}"
-    extra = {"trip": "Made a driver link for", "messages": "Wrote a message in", "close": "Dealt with", "accept": "Accepted", "decline": "Declined"}
+    extra = {"arrange": "Arranged", "undo": "Called off", "used": "Changed how full it is:", "trip": "Made a driver link for", "messages": "Wrote a message in", "close": "Dealt with", "accept": "Accepted", "decline": "Declined"}
     if step in extra:
         return f"{extra[step]} {what}"
     if step.startswith("photos"):

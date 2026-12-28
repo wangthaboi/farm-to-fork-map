@@ -13,7 +13,8 @@ from sqlalchemy import and_, func, select
 from app.config import ORS_API_KEY, UPLOAD_DIR
 from app.db import Session
 from app.models import (
-    CustomerReview, Deal, District, Driver, Listing, MemberProduce, Photo, Price, Product, Profile, Requirement, Route, RouteStop, Setting,
+    CustomerReview, Deal, District, Driver, Facility, Herd, Listing, MemberProduce, Photo, Price, Product, Profile, Requirement, Route, RouteStop,
+    Setting, TreeStand,
 )
 from app.schemas import ListingIn, ProfileIn, Review, RouteIn
 from app.understand import commodity_for
@@ -53,11 +54,22 @@ def check_ref(db: Session, model, item_id: int | None) -> None:
 def apply_profile(db: Session, profile: Profile, data: ProfileIn) -> None:
     """The one way profile content is written: admin forms, approved submissions and CSV rows."""
     check_ref(db, District, data.district_id)
-    for key, value in data.model_dump(exclude={"products"}).items():
+    for key, value in data.model_dump(exclude={"products", "herds", "trees", "facilities"}).items():
         setattr(profile, key, value)
     profile.products = [
         Product(**item.model_dump(), commodity=commodity_for(db, item.name)) for item in data.products
     ]
+    profile.herds = [Herd(**item.model_dump()) for item in data.herds]
+    profile.trees = [TreeStand(**item.model_dump()) for item in data.trees]
+    # The same facility keeps its row, and with it how full it is and was.
+    known = {(f.kind, f.name.lower()): f for f in profile.facilities}
+    facilities = []
+    for item in data.facilities:
+        facility = known.pop((item.kind, item.name.lower()), None) or Facility()
+        for key, value in item.model_dump().items():
+            setattr(facility, key, value)
+        facilities.append(facility)
+    profile.facilities = facilities
 
 
 def apply_listing(db: Session, listing: Listing, data: ListingIn) -> None:

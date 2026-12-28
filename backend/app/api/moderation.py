@@ -6,10 +6,11 @@ from sqlalchemy import func, select
 from app.activity import describe
 from app.api.account import deal_out
 from app.api.market import offer_out, requirement_out
+from app.api.transport import waiting_matches
 from app.auth import Db, admin_only
 from app.jobs.alerts import notify
 from app.models import (
-    AuditLog, Commodity, CustomerReview, Deal, Estimate, Listing, MemberProduce, Message, Offer, Opportunity, Price, Product, Profile, Report,
+    AuditLog, Cluster, Commodity, CustomerReview, Deal, Estimate, Listing, MemberProduce, Message, Offer, Opportunity, Price, Product, Profile, Report,
     Requirement, today,
 )
 from app.schemas import CommodityIn, CommodityOut, Decision, ListingIn, OwnerListingOut, PassOn, Review, TeamMessageIn, Verified
@@ -53,6 +54,7 @@ def queue(db: Db):
             for o in db.scalars(select(Offer).where(Offer.status == "pending").order_by(Offer.id))
         ],
         "messages": [message_out(m) for m in db.scalars(select(Message).where(Message.sender != "team", Message.handled.is_(False)).order_by(Message.id))],
+        "transport": waiting_matches(db),
         "deals": [deal_out(d) for d in db.scalars(select(Deal).where(Deal.status == "new").order_by(Deal.id))],
         "reviews": [
             {"id": r.id, "rating": r.rating, "comment": r.comment, "producer": r.deal.profile.name, "product": r.deal.product}
@@ -240,7 +242,7 @@ def remove_commodity(commodity_id: int, db: Db):
     item = find(db, Commodity, commodity_id)
     used = sum(
         db.scalar(select(func.count()).select_from(model).where(model.commodity_id == commodity_id))
-        for model in (Product, Listing, Requirement, Deal, Price, MemberProduce, Estimate, Opportunity)
+        for model in (Product, Listing, Requirement, Deal, Price, MemberProduce, Estimate, Opportunity, Cluster)
     )
     if used:
         raise HTTPException(409, f"{item.name} is used in {used} {'record' if used == 1 else 'records'}, so it cannot be deleted. You can rename it instead")

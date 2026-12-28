@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
+from app.api.clusters import cluster_out, published_clusters
 from app.api.insights import open_demand, prices
 from app.api.market import live_listings, requirement_out
 from app.auth import Db
@@ -19,16 +20,20 @@ from app.services import PUBLIC_NEED, find
 
 router = APIRouter(prefix="/api")
 
-# stage: (who does it, the prices recorded at that point, in the order the crop meets them)
+# stage: (who does it, the facilities that do it whoever runs them, the prices recorded at that point, in the order the crop meets them)
 STAGES = {
-    "grow": (PRODUCER_TYPES, ("farm_gate",)),
-    "gather": (("aggregator",), ("collection",)),
-    "collect": (("collection",), ("collection",)),
-    "store": (("cold_storage",), ()),
-    "process": (("processing",), ("processor",)),
-    "wholesale": (("mandi", "wholesaler", "trader"), ("mandi", "wholesale")),
-    "export": (("exporter",), ()),
-    "retail": (("retailer", "hotel", "institution"), ("retail",)),
+    "nursery": (("nursery",), (), ()),
+    "grow": (PRODUCER_TYPES, (), ("farm_gate",)),
+    "care": (("veterinary",), (), ()),
+    "gather": (("aggregator",), (), ("collection",)),
+    "collect": (("collection",), ("grading",), ("collection",)),
+    "chill": ((), ("milk_chilling",), ("collection",)),
+    "keep": ((), ("godown",), ()),
+    "store": (("cold_storage",), ("cold_storage",), ()),
+    "process": (("processing",), ("processing", "drying"), ("processor",)),
+    "wholesale": (("mandi", "wholesaler", "trader"), (), ("mandi", "wholesale")),
+    "export": (("exporter",), (), ()),
+    "retail": (("retailer", "hotel", "institution"), (), ("retail",)),
 }
 # What each kind of crop passes through on its way to the consumer.
 CHAINS = {
@@ -36,24 +41,40 @@ CHAINS = {
     "tea": ("grow", "collect", "process", "wholesale", "export", "retail"),
     "fruit": ("grow", "gather", "collect", "store", "wholesale", "retail"),
     "vegetable": ("grow", "gather", "collect", "store", "wholesale", "retail"),
-    "grain": ("grow", "gather", "process", "wholesale", "retail"),
+    "grain": ("grow", "gather", "keep", "process", "wholesale", "retail"),
+    "dairy": ("grow", "care", "chill", "process", "wholesale", "retail"),
+    "livestock": ("grow", "care", "gather", "process", "wholesale", "retail"),
+    "agroforestry": ("nursery", "grow", "gather", "process", "wholesale", "export", "retail"),
     "other": ("grow", "gather", "collect", "process", "wholesale", "retail"),
 }
+# These serve every product of the sector, so their profiles need not name one.
+ANY_PRODUCT = {"nursery", "care", "chill"}
+# The steps whose absence is worth telling the team about: (stage, the first part of the suggestion's origin, what is missing)
+MISSING = (
+    ("process", "processing", "processor"), ("store", "cold_storage", "cold store"), ("collect", "collection", "collection centre"),
+    ("chill", "chill", "milk chilling centre"), ("keep", "keep", "godown"), ("care", "care", "veterinary centre"), ("nursery", "nursery", "tree nursery"),
+)
 
 
 def live_profiles():
-    return select(Profile).where(Profile.status == "published").options(selectinload(Profile.district), selectinload(Profile.products))
+    return select(Profile).where(Profile.status == "published").options(
+        selectinload(Profile.district), selectinload(Profile.products), selectinload(Profile.facilities))
 
 
-def chain_for(crop: Commodity, people: list[Profile], unsaid: Counter, levels: dict) -> list[dict]:
-    chain = []
+def does(p: Profile, stage: str) -> bool:
+    types, kinds, _ = STAGES[stage]
+    return p.type in types or any(f.kind in kinds for f in p.facilities)
+
+
+def chain_for(crop: Commodity, everyone: list[Profile], people: list[Profile], levels: dict) -> list[dict]:
+    chain, unsaid = [], [p for p in everyone if not p.products]
     for stage in CHAINS.get(crop.category, CHAINS["other"]):
-        types, price_levels = STAGES[stage]
-        here = [p for p in people if p.type in types]
+        price_levels = STAGES[stage][2]
+        here = [p for p in (everyone if stage in ANY_PRODUCT else people) if does(p, stage)]
         chain.append({
             "stage": stage, "count": len(here),
             # Mapped, but the profile does not say which crops it handles.
-            "unsaid": sum(unsaid[t] for t in types),
+            "unsaid": 0 if stage in ANY_PRODUCT else sum(does(p, stage) for p in unsaid),
             "prices": [{key: levels[x][key] for key in ("level", "median")} for x in price_levels if x in levels],
             "people": [
                 {"id": p.id, "name": p.name, "type": p.type, "district": p.district.name, "verified": p.verified_on is not None}
@@ -76,7 +97,7 @@ def crops(db: Db):
         wanted[commodity_id] += 1
     estimated = set(db.scalars(select(Estimate.commodity_id)))
     return [
-        {"id": c.id, "name": c.name, "producers": producers[c.id], "businesses": others[c.id]}
+        {"id": c.id, "name": c.name, "category": c.category, "producers": producers[c.id], "businesses": others[c.id]}
         for c in db.scalars(select(Commodity).order_by(Commodity.featured.desc(), Commodity.name))
         if c.featured or c.id in estimated or producers[c.id] + others[c.id] + stock[c.id] + wanted[c.id]
     ]
@@ -87,7 +108,6 @@ def crop_page(commodity_id: int, db: Db):
     crop = find(db, Commodity, commodity_id)
     everyone = db.scalars(live_profiles()).all()
     people = [p for p in everyone if any(x.commodity_id == crop.id for x in p.products)]
-    unsaid = Counter(p.type for p in everyone if not p.products)
     price = prices(crop.name, db)
 
     regions = defaultdict(lambda: {"producers": 0, "quantity": Counter()})
@@ -127,9 +147,10 @@ def crop_page(commodity_id: int, db: Db):
             EstimateOut.model_validate(x)
             for x in db.scalars(select(Estimate).where(Estimate.commodity_id == crop.id).order_by(Estimate.year.desc(), Estimate.quantity.desc()))
         ],
-        "chain": chain_for(crop, people, unsaid, levels),
+        "chain": chain_for(crop, everyone, people, levels),
         "harvest": [harvest[m] for m in range(1, 13)], "sowing": [sowing[m] for m in range(1, 13)],
         "price": {"unit": price["unit"], "trend": price["trend"]}, "market": open_demand(db, crop.id),
+        "clusters": [cluster_out(c) for c in published_clusters(db) if c.commodity_id == crop.id],
         "routes": trips[:12], "destinations": [{"name": n} for n, _ in destinations.most_common(8)],
         "opportunities": [
             OpportunityOut.model_validate(x)
@@ -162,11 +183,11 @@ def gaps(db: Db) -> list[dict]:
             if p.type in PRODUCER_TYPES:
                 growers[p.district].append(p)
         stages = CHAINS.get(crop.category, CHAINS["other"])
-        for stage, kind, name in (("process", "processing", "processor"), ("store", "cold_storage", "cold store"), ("collect", "collection", "collection centre")):
+        for stage, kind, name in MISSING:
             if stage not in stages:
                 continue
             for district, group in growers.items():
-                if len(group) >= 2 and not any(p.type == kind and p.district_id == district.id for p in everyone):
+                if len(group) >= 2 and not any(p.district_id == district.id and does(p, stage) for p in everyone):
                     add(kind, crop, district, f"No {name} mapped in {district.name} for {crop.name}",
                         f"{len(group)} producers of {crop.name} are mapped in {district.name}, and no {name}. "
                         "One may exist that is not on the map yet: check before publishing.",

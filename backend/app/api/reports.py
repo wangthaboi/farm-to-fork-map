@@ -8,14 +8,19 @@ from io import StringIO
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select
 
+from app.analysis import COMBINED, combined
 from app.api.intelligence import gaps
 from app.auth import Db, admin_only
-from app.models import Deal, District, Estimate, Listing, Opportunity, Price, Profile, Requirement, SoilTest, User, now
+from app.models import (
+    Cluster, ClusterMember, Deal, District, Estimate, Facility, FacilityUse, Haul, HaulMatch, Herd, Listing, Opportunity, Price, Profile, Requirement, SoilTest,
+    TreeStand, User, now,
+)
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(admin_only)])
 DOWNLOADS = {
     "profiles": Profile, "listings": Listing, "requirements": Requirement, "deals": Deal, "prices": Price,
-    "users": User, "estimates": Estimate, "opportunities": Opportunity, "soil": SoilTest,
+    "users": User, "estimates": Estimate, "opportunities": Opportunity, "soil": SoilTest, "herds": Herd, "trees": TreeStand,
+    "facilities": Facility, "facility_use": FacilityUse, "clusters": Cluster, "cluster_members": ClusterMember, "hauls": Haul, "haul_matches": HaulMatch,
 }
 PRIVATE = {"password_hash", "review_token", "submission", "feed_key"}
 
@@ -56,14 +61,17 @@ def cell(value):
 
 @router.get("/export/{what}.csv")
 def export(what: str, db: Db):
-    if what not in DOWNLOADS:
-        raise HTTPException(404, "Not found")
-    model = DOWNLOADS[what]
-    columns = [c.name for c in model.__table__.columns if c.name not in PRIVATE]
     out = StringIO()
     writer = csv.writer(out)
-    writer.writerow(columns)
-    for row in db.scalars(select(model).order_by(model.id)):
-        writer.writerow([cell(getattr(row, c)) for c in columns])
+    if what == "combined":
+        writer.writerows([COMBINED, *combined(db)])
+    elif what in DOWNLOADS:
+        model = DOWNLOADS[what]
+        columns = [c.name for c in model.__table__.columns if c.name not in PRIVATE]
+        writer.writerow(columns)
+        for row in db.scalars(select(model).order_by(model.id)):
+            writer.writerow([cell(getattr(row, c)) for c in columns])
+    else:
+        raise HTTPException(404, "Not found")
     # The first character tells Excel that the text is UTF-8, so Hindi, Nepali and Bengali names survive.
     return Response("\ufeff" + out.getvalue(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="AskKisan-{what}.csv"'})

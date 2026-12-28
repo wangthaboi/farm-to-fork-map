@@ -23,6 +23,8 @@ from app.db import IS_SQLITE, SessionLocal, engine
 from app.models import Commodity, District, User
 from app.permissions import seed_roles_and_permissions
 from app.schemas import email_address
+from app.services import relink
+from app.understand import commodity_for
 
 MAPPING_NOW = {("West Bengal", "Darjeeling"), ("West Bengal", "Kalimpong")}
 
@@ -51,9 +53,14 @@ def prepare_database() -> None:
     with SessionLocal() as db:
         seed_roles_and_permissions(db)
         db.commit()
-        if not db.scalar(select(Commodity.id).limit(1)):
-            for name, category, featured, hi, ne, bn, aliases in COMMODITIES:
-                db.add(Commodity(name=name, category=category, featured=featured, names={"hi": hi, "ne": ne, "bn": bn}, aliases=aliases))
+        # A sector without any product gets its first ones, so a sector added later also reaches databases that are in use.
+        have = set(db.scalars(select(Commodity.category).distinct()))
+        new = [row for row in COMMODITIES if row[1] not in have and commodity_for(db, row[0]) is None]
+        for name, category, featured, hi, ne, bn, aliases in new:
+            db.add(Commodity(name=name, category=category, featured=featured, names={"hi": hi, "ne": ne, "bn": bn}, aliases=aliases))
+        if new:
+            db.flush()
+            relink(db)
             db.commit()
         if db.scalar(select(District.id).limit(1)):
             return

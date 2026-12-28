@@ -13,10 +13,10 @@ from app.auth import (
     ACCESS_COOKIE, Db, SignedIn, Visitor, clear_auth_cookies, limiter, set_auth_cookies, sync_user_from_claims,
 )
 from app.jobs.alerts import admins, notify
-from app.models import Alert, Deal, Listing, Message, Photo, Profile, User
+from app.models import Alert, Deal, Facility, FacilityUse, Listing, Message, Photo, Profile, User, today
 from app.permissions import ensure_can, is_self_register_allowed, permissions_for
 from app.schemas import (
-    DealIn, ForgotPasswordIn, LoginIn, MeOut, MeUpdate, OwnerProfileOut, PhotoOut, ProfileIn, RegisterIn, UserOut, no_contacts,
+    DealIn, FacilityOut, ForgotPasswordIn, LoginIn, MeOut, MeUpdate, OwnerProfileOut, PhotoOut, ProfileIn, RegisterIn, UsedIn, UserOut, no_contacts,
 )
 from app.services import apply_profile, delete_photo_file, find, request_review, save_photo
 from app.understand import commodity_for
@@ -200,6 +200,25 @@ def edit_profile(request: Request, profile_id: int, data: ProfileIn, db: Db, use
     notify(db, tasks, admins(db), f"Profile edit to review: {profile.name}", f"{user.name} edited {profile.name}.")
     db.commit()
     return profile
+
+
+@router.put("/facilities/{facility_id}/used", response_model=FacilityOut)
+def update_used(facility_id: int, data: UsedIn, db: Db, user: SignedIn):
+    """How full a store or machine is changes often, so it goes live at once. One reading a day is kept for the analysis."""
+    scope = ensure_can(db, user, "profiles", "edit")
+    facility = find(db, Facility, facility_id)
+    if scope != "all":
+        own_profile(db, user, facility.profile_id)
+    if facility.capacity is not None and data.used > facility.capacity:
+        raise HTTPException(422, "This is more than the capacity")
+    facility.used, facility.used_on = data.used, today()
+    reading = next((r for r in facility.history if r.on_date == facility.used_on), None)
+    if reading is None:
+        facility.history.append(FacilityUse(on_date=facility.used_on, used=data.used))
+    else:
+        reading.used = data.used
+    db.commit()
+    return facility
 
 
 @router.post("/profiles/{profile_id}/photos", response_model=PhotoOut, status_code=201)

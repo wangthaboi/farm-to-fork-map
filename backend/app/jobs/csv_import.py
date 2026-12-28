@@ -28,6 +28,7 @@ TYPE_NAMES = {
     "testing": "Testing centre", "soil_testing": "Soil testing", "mandi": "Mandi", "transport": "Transport provider", "credit": "Credit provider",
     "aggregator": "Aggregator", "trader": "Trader", "wholesaler": "Wholesaler", "retailer": "Retailer", "exporter": "Exporter",
     "input_supplier": "Input supplier", "hotel": "Hotel or restaurant", "institution": "Institution",
+    "veterinary": "Veterinary centre", "nursery": "Tree nursery",
 }
 
 

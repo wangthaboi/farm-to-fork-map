@@ -11,7 +11,9 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
 from sqlalchemy.exc import DataError
 
-from app.api import account, admin, assistant, groups, hills, insights, intelligence, market, moderation, public, reports, trips
+from app.api import (
+    account, admin, analysis, assistant, clusters, groups, hills, insights, intelligence, market, moderation, public, reports, transport, trips,
+)
 from app.auth import Db, limiter
 from app.config import FRONTEND_DIR, SITE_URL, UPLOAD_DIR
 from app.db import SessionLocal
@@ -58,8 +60,10 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for module in (public, account, market, groups, trips, insights, intelligence, assistant, hills, reports, admin, moderation):
+for module in (public, account, market, groups, trips, insights, intelligence, assistant, hills, clusters, transport, analysis, reports, admin, moderation):
     app.include_router(module.router)
+for module in (clusters, transport):
+    app.include_router(module.team)
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=UPLOAD_DIR), name="media")
