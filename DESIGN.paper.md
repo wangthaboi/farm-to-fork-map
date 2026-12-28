@@ -37,6 +37,7 @@ The owner approved it on 25 December 2026. The pencil drawings, the dark version
 - **Square corners, no gradients, no shadow except the glow.** Only a stop on a route and the small dot for news are round.
 - **Uneven columns on the homepage, an even grid in the Marketplace**, because buyers compare there.
 - **Charts keep their three line colours.** They were checked for colour-blind readers.
+- **The bar for how full a store is** is ink on a grey rule, with square ends.
 - **Words are the same in both designs.** Never write a phrase for one design only.
 - **A producer's photo replaces the drawing**, in the same frame.
 

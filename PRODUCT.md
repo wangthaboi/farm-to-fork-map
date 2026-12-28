@@ -9,8 +9,8 @@ web
 ## Users
 
 - **Buyers (the homepage speaks to them first):** wholesalers, retailers, hotels, restaurants, processors, exporters, institutions and MSMEs looking for produce in bulk, and consumers buying from local farmers.
-- **Producers:** farmers, FPOs/FPCs, SHGs, PACS, co-operatives and dairies in the hills and plains of North Bengal and Sikkim. Many use a phone, in Nepali, Hindi or Bengali, with varying digital skills.
-- **The AskKisan team:** enters and approves records, checks listings, and stands between buyer and producer on every enquiry.
+- **Producers:** farmers, FPOs/FPCs, SHGs, PACS, co-operatives and dairies, growing crops, keeping animals or planting trees, in the hills and plains of North Bengal and Sikkim. Many use a phone, in Nepali, Hindi or Bengali, with varying digital skills.
+- **The AskKisan team:** enters and approves records, checks listings, stands between buyer and producer on every enquiry, arranges shared transport, and decides which findings of the analysis are published.
 - **Researchers and development organisations:** study clusters, chains, infrastructure and gaps.
 
 ## Product Purpose
@@ -27,12 +27,14 @@ Every producer, facility, buyer, route and price sits on one map of the real sup
 
 - Buyers and producers never see each other's phone or email. Enquiries, quotes and counter-offers pass through the AskKisan team.
 - The team types in most records at first. Producers can register, and everything they submit waits for approval.
-- Crops that lead: large cardamom, ginger, tea, orange, turmeric, vegetables.
+- Crops that lead: large cardamom, ginger, tea, orange, turmeric, vegetables. Beside them: dairy, animal husbandry and agroforestry.
+- PACS and co-operatives matter as producers and for what they run: godowns, cold rooms, dryers and machines that others may share.
 - Used on phones on slow hill connections, and on desktops in offices.
 
 ## Capabilities and Constraints
 
-- Works today: 3D map from country to street level, sentence search in four languages, weather and mandi price by district, profiles, routes, drivers, live trip tracking, enquiries and deals, prices at seven levels, soil tests, photos, CSV import, four languages, listings, buyer requirements, quotes, orders, reviews, directory, role dashboards, commodity intelligence, opportunities, AI assistant.
+- Works today: 3D map from country to street level, sentence search in four languages, weather and mandi price by district, profiles, routes, drivers, live trip tracking, enquiries and deals, prices at seven levels, soil tests, photos, CSV import, four languages, listings, buyer requirements, quotes, orders, reviews, directory, role dashboards, commodity intelligence, opportunities, AI assistant, herds, tree stands, facilities and how full they are, crop and processing clusters on the map, shared loads and return trips, and an analysis of all records for the team.
+- In the analysis, the site works out every figure and the AI only ranks and explains. A point without a fact behind it is dropped, and the team sees it before anyone else.
 - No online payment. An enquiry is never described as a sale.
 - Zooming in must reveal street-level detail anywhere in India. India's official outline is always shown.
 - Unmapped districts are dark silhouettes, "like a game map"; a district lights up when its first profile is published.

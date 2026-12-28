@@ -349,12 +349,13 @@ Rounded, calm and heavy enough for a thumb.
 - The note "Example routes on real roads, not real traders" stays visible.
 - A blurred still of the same hills holds the space while the map loads. Small or data-saving phones start flat.
 - Producer pins are green, services brown, buyers orange; pins that crowd together become one numbered circle.
+- Cluster areas follow the pins: green for farms, brown for processing. A light line lies under the dark edge so the area stands out on green hills. The list beside the map names every cluster.
 
 ### Supply chain course
 Numbered or icon stops on one road: down the page on phones, across it from 1024px. Mapped stages are Ember on a Route Orange road, the consumer is deep green, and a stage with nobody on the map is a dashed white circle on a dashed road. The same stop-and-road form shows order progress.
 
 ### Charts
-Thin lines (2.25px), light horizontal rules and named lines. Point at a day, or focus the chart and use the arrow keys, to read exact prices. Bars always print their value and state what they measure.
+Thin lines (2.25px), light horizontal rules and named lines. Point at a day, or focus the chart and use the arrow keys, to read exact prices. Bars always print their value and state what they measure. How full a store is uses the same green bar on a grey one, with the free amount in words above it.
 
 ### Assistant
 On desktop, a deep green round button opens a 26rem panel; on phones it is a page. The visitor's words are a Forest bubble; answers sit plainly on the page as text and ruled lists. A line under the field says answers can be wrong.

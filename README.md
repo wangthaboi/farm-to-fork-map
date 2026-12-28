@@ -17,7 +17,7 @@ Commands are for PowerShell, in the project folder: the one you downloaded or cl
 
    If PowerShell says that running scripts is disabled, type `npm.cmd` in place of `npm`.
 
-2. Create your administrator. The command goes on from step 1, which ends in `frontend`. It asks for your email, then for a new password twice. If you forget the password, run it again with the same email:
+2. Create your administrator. Signing in goes through Supabase Auth, so first copy `backend/.env.example` to `backend/.env` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. In Supabase, open Authentication > Users, add your email with a password, and give it the app metadata `{"role": "admin"}`. Then run this with the same email. It goes on from step 1, which ends in `frontend`:
 
    ```powershell
    cd ..\backend; .venv\Scripts\python -m app.seed admin
@@ -41,7 +41,7 @@ In `backend`:
 $env:DATABASE_URL = "sqlite:///demo.db"; .venv\Scripts\python -m app.demo; .venv\Scripts\python -m uvicorn app.main:app --port 8001
 ```
 
-Open http://localhost:8001. Sign in as `admin@demo.test`, `farmer@demo.test`, `buyer@demo.test` or `consumer@demo.test`; the password is `demo-password`.
+Open http://localhost:8001. To sign in, add `admin@demo.test`, `farmer@demo.test`, `buyer@demo.test` or `consumer@demo.test` as a user in Supabase Auth, with a password you choose.
 Close that window afterwards, so the next command uses your real database again.
 
 ## Change the design, light and dark
@@ -87,21 +87,42 @@ The register gives name, block and registration only, and does not say whether a
 SIMFED and Zoom OPCS (Sikkim) are left out because their location was not confirmed.
 Source: [SELCO study](https://selcofoundation.org/wp-content/uploads/2026/07/Sikkim-Final-Report-IDEANE.pdf).
 
+### Dairy, animals, trees and shared stores
+
+A profile also holds **animals** (number, breed, last vaccination, milk a day), **trees** (what, how many, first harvest, the crop underneath) and **facilities**: godown, cold store, milk chilling, processing, drying, grading, machines for hire.
+Owners say how full a facility is under Dashboard > My profiles, and that goes live at once. A PACS with a dryer then counts as a processor in the supply chain of its crops.
+
+### Clusters
+
+Admin > Clusters finds groups of producers of one product, and of PACS, co-operatives and processors, that lie close together. Check, name and publish them: they then show as shaded areas on the Map and on the crop's page. Profiles with an approximate pin are left out.
+
+### Shared transport
+
+Producers and businesses post free space in a vehicle, or a load, under Dashboard > Transport. An empty way back is posted with one tick. The site finds what fits on the way, on the same days, and asks both sides. When both say yes, it is in your Work queue with their contacts; they never see each other's.
+Admin > Transport also shows which loads could share one vehicle, in the shortest order, and saves that as a route.
+
+### Analysis
+
+Admin > Analysis reads all records and lists facts: free space in vehicles, storage against the coming harvest, gaps in each area, half-empty facilities, price steps, and what to collect next. With an OpenAI key it also ranks them and suggests what to do. The site does the sums; a point that its facts do not support is left out.
+Only the team sees this. **Write it up** turns a point into a draft in Admin > Opportunities, where you edit and publish it. No names of buyers, phone numbers or emails are sent to OpenAI. At most 30 runs a day.
+Its tables, also one that joins everything by district, crop and month, can be downloaded there and under Admin > Reports.
+
 ### The assistant's farming notes
 
 The assistant answers farming questions only from notes in the database. Admin > Assistant loads the 160 notes copied from the ASK KISAN chatbot.
 Nobody has checked them for this site yet: until you mark a note as checked, its answers carry a warning. Hide a note to stop its use.
 
-## Outside services (all optional)
+## Outside services (optional, except sign-in)
 
 Copy `backend/.env.example` to `backend/.env`, fill in what you have, and restart. Admin > Settings shows what is connected.
 
 | Service | What you need |
 | --- | --- |
-| Road routing | Free openrouteservice key. Without it, routes are dashed straight lines |
+| Sign-in | A Supabase project: its address and publishable key. Without them, visitors can look around but nobody can sign in |
+| Road routing | Free openrouteservice key. Without it, routes are dashed straight lines, and distances are shorter than the real hill roads |
 | Mandi prices | Free data.gov.in key, then switch it on in Admin > Settings |
 | Email alerts | An email (SMTP) account |
-| Ask Kisan AI, the assistant | An OpenAI key. Without it, the assistant finds listings, people and prices, but does not answer farming questions |
+| Ask Kisan AI, the assistant, and the advice in Admin > Analysis | An OpenAI key, as `OPENAI_API_KEY`. Without it, the assistant finds listings, people and prices but does not answer farming questions, and Analysis shows its facts without advice |
 | SMS alerts | Not built in. Needs DLT registration and a chosen provider |
 
 ## Use Supabase for the database
@@ -115,7 +136,7 @@ While `DATABASE_URL` is blank, the site uses the file `backend/data.db`. To move
    .venv\Scripts\pip install -r requirements.txt; .venv\Scripts\python -m app.supabase_sql
    ```
 
-   This makes `backend/supabase.private.sql`. It holds accounts, so never share it; Git ignores it. To start without your records, use `backend/supabase.sql` instead (districts, crop names and the assistant's notes).
+   This makes `backend/supabase.private.sql`. It holds accounts, so never share it; Git ignores it. To start without your records, use `backend/supabase.sql` instead (districts and crop names; the assistant's notes are loaded in Admin > Assistant).
 3. In Supabase, open SQL Editor, paste the whole file and run it once. If anything fails, nothing is changed.
 4. In Supabase, click **Connect** and copy the **Session pooler** address into `DATABASE_URL` in `backend/.env`, as the example there shows. Start the site.
 5. If you used `supabase.sql`, create your administrator now (step 2 at the top).
@@ -125,7 +146,7 @@ Every table is closed to Supabase's public web address, so only this site's serv
 After adding a migration, make `supabase.sql` again. In `backend`, with no `fresh.db` left from before:
 
 ```powershell
-$env:DATABASE_URL = "sqlite:///fresh.db"; .venv\Scripts\python -m app.supabase_sql supabase.sql --notes; Remove-Item Env:DATABASE_URL
+$env:DATABASE_URL = "sqlite:///fresh.db"; .venv\Scripts\python -m app.supabase_sql supabase.sql; Remove-Item Env:DATABASE_URL
 ```
 
 ## Put it online
