@@ -58,7 +58,7 @@ def test_admin_area_is_closed_to_everyone_else(client, join):
             assert browser.get(f"/api/admin/{path}").status_code == code
         assert browser.post("/api/admin/profiles", json=profile()).status_code == code
     assert client().post("/api/register", json={
-        "email": "x@example.com", "password": "long-enough-1", "name": "x", "role": "admin"}).status_code == 422
+        "email": "x@example.com", "password": "Long-Enough1!", "name": "x", "role": "admin", "phone": "9800000000"}).status_code == 403
 
 
 def test_producer_submission_and_edit_need_approval(client, admin, join):
@@ -260,10 +260,8 @@ def test_alerts_and_sessions(client, admin, join):
         assert {(a.channel, a.status) for a in db.scalars(select(Alert))} == {("site", "new"), ("email", "off"), ("sms", "off")}
         assert db.scalar(select(District).where(District.id == DARJEELING)).mapping
     uid = next(u["id"] for u in admin.get("/api/admin/users").json() if u["email"] == "ravi@example.com")
-    temporary = admin.post(f"/api/admin/users/{uid}/password").json()["password"]
-    assert ravi.get("/api/me").json() is None
-    assert client().post("/api/login", json={"email": "ravi@example.com", "password": "long-enough-1"}).status_code == 401
-    assert ravi.post("/api/login", json={"email": "ravi@example.com", "password": temporary}).status_code == 200
+    assert admin.post(f"/api/admin/users/{uid}/password").json() == {"sent": True}
+    assert client().post("/api/login", json={"email": "ravi@example.com", "password": "wrong"}).status_code == 401
     admin.put(f"/api/admin/users/{uid}", json={"active": False})
     assert ravi.get("/api/my/deals").status_code == 401
 

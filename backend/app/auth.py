@@ -1,22 +1,22 @@
 import hashlib
-import hmac
 import json
-import secrets
-from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from sqlalchemy import delete
+from sqlalchemy import select
 
+from app import supabase_auth
 from app.activity import describe
 from app.config import COOKIE_SECURE, IS_DEMO
 from app.db import Session, get_db
-from app.models import AuditLog, LoginSession, User, now
+from app.models import AuditLog, User
 
 # Browsers share cookies between ports, so the demonstration copy needs its own or it signs people out of the real site.
-COOKIE = "ask_kisan_demo" if IS_DEMO else "f2f_session"
+ACCESS_COOKIE = "ask_kisan_demo_at" if IS_DEMO else "f2f_access_token"
+REFRESH_COOKIE = "ask_kisan_demo_rt" if IS_DEMO else "f2f_refresh_token"
+COOKIE = ACCESS_COOKIE
 SESSION_DAYS = 14
 limiter = Limiter(key_func=get_remote_address)
 Db = Annotated[Session, Depends(get_db)]
@@ -26,43 +26,101 @@ def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _scrypt(password: str, salt: bytes) -> bytes:
-    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=5, dklen=32)
+def set_auth_cookies(response: Response, session: dict) -> None:
+    access_token = session.get("access_token")
+    refresh_token = session.get("refresh_token")
+    expires_in = int(session.get("expires_in") or 3600)
+    if access_token:
+        response.set_cookie(
+            ACCESS_COOKIE,
+            access_token,
+            max_age=max(60, expires_in),
+            httponly=True,
+            samesite="lax",
+            secure=COOKIE_SECURE,
+        )
+    if refresh_token:
+        response.set_cookie(
+            REFRESH_COOKIE,
+            refresh_token,
+            max_age=SESSION_DAYS * 86400,
+            httponly=True,
+            samesite="lax",
+            secure=COOKIE_SECURE,
+        )
 
 
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    return f"{salt.hex()}${_scrypt(password, salt).hex()}"
+def clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(ACCESS_COOKIE)
+    response.delete_cookie(REFRESH_COOKIE)
 
 
-# Checked when the email is unknown, so timing does not reveal which emails have accounts.
-_DUMMY_HASH = hash_password(secrets.token_hex(8))
+def sync_user_from_claims(db: Session, claims: dict) -> User | None:
+    """Resolve and safely sync a `public.users` row from verified Supabase JWT claims.
 
-
-def check_password(password: str, stored: str | None) -> bool:
-    salt, digest = (stored or _DUMMY_HASH).split("$")
-    return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)).hex(), digest) and stored is not None
-
-
-def start_session(db: Session, user: User, response: Response) -> None:
-    token = secrets.token_urlsafe(32)
-    db.execute(delete(LoginSession).where(LoginSession.expires_at < now()))
-    db.add(LoginSession(token_hash=token_digest(token), user_id=user.id, expires_at=now() + timedelta(days=SESSION_DAYS)))
-    db.commit()
-    response.set_cookie(
-        COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=COOKIE_SECURE
-    )
-
-
-def end_sessions(db: Session, user: User) -> None:
-    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
-
-
-def optional_user(db: Db, token: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> User | None:
-    session = db.get(LoginSession, token_digest(token)) if token else None
-    if session is None or session.expires_at < now() or not session.user.active:
+    Only `app_metadata.role` is trusted for elevation to `admin` — never `user_metadata`.
+    """
+    auth_id = str(claims.get("sub") or "").strip()
+    email = str(claims.get("email") or "").strip().lower()
+    if not auth_id:
         return None
-    return session.user
+    app_meta = claims.get("app_metadata") if isinstance(claims.get("app_metadata"), dict) else {}
+    user_meta = claims.get("user_metadata") if isinstance(claims.get("user_metadata"), dict) else {}
+    is_jwt_admin = app_meta.get("role") == "admin"
+
+    user = db.scalar(select(User).where(User.auth_user_id == auth_id))
+    dirty = False
+    if user is None and email:
+        existing = db.scalar(select(User).where(User.email == email))
+        if existing is not None and existing.auth_user_id is None:
+            existing.auth_user_id = auth_id
+            user = existing
+            dirty = True
+    if user is None:
+        if not is_jwt_admin or not email:
+            return None
+        name = str(user_meta.get("name") or "Administrator").strip()[:120] or "Administrator"
+        user = User(auth_user_id=auth_id, email=email, name=name, role="admin", active=True)
+        db.add(user)
+        dirty = True
+    elif is_jwt_admin and user.role != "admin":
+        user.role = "admin"
+        dirty = True
+    if dirty:
+        db.commit()
+    return user if user.active else None
+
+
+def optional_user(
+    response: Response,
+    db: Db,
+    access_token: Annotated[str | None, Cookie(alias=ACCESS_COOKIE)] = None,
+    refresh_token: Annotated[str | None, Cookie(alias=REFRESH_COOKIE)] = None,
+) -> User | None:
+    if not access_token and not refresh_token:
+        return None
+    claims = None
+    if access_token:
+        try:
+            claims = supabase_auth.verify_jwt(access_token)
+        except supabase_auth.AuthInvalidError:
+            claims = None
+        except supabase_auth.AuthUnavailableError:
+            return None
+    if claims is None and refresh_token:
+        try:
+            refreshed = supabase_auth.refresh(refresh_token)
+            claims = supabase_auth.verify_jwt(refreshed["access_token"])
+            set_auth_cookies(response, refreshed)
+        except (supabase_auth.AuthInvalidError, supabase_auth.AuthUnavailableError):
+            clear_auth_cookies(response)
+            return None
+    if not claims:
+        return None
+    user = sync_user_from_claims(db, claims)
+    if user is None:
+        clear_auth_cookies(response)
+    return user
 
 
 Visitor = Annotated[User | None, Depends(optional_user)]

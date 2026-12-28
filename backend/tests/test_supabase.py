@@ -23,7 +23,7 @@ def test_the_ready_made_file_is_up_to_date_and_holds_no_accounts():
     file = (BACKEND_DIR / "supabase.sql").read_text("utf-8")
     assert supabase_sql.tables_sql() in file, "Make supabase.sql again: see README, Supabase"
     filled = {line.split()[2] for line in file.splitlines() if line.startswith("INSERT INTO ")}
-    assert filled == {"alembic_version", "commodities", "districts", "vector_embeddings"}
+    assert filled == {"alembic_version", "commodities", "districts", "roles", "role_permissions"}
 
 
 def test_values_are_written_safely():

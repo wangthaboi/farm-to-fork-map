@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { LABELS } from './api'
+import { api, LABELS } from './api'
 import { useI18n } from './i18n'
 import { Icon } from './icons'
 import { MONTHS } from './options'
@@ -92,6 +92,11 @@ export function Loading({ error }) {
   return <div className="page loading">{error ? <Notice error={error} /> : <p className="muted">{t('Loading…')}</p>}</div>
 }
 
+export function SignOutButton({ onUser }) {
+  const { t } = useI18n()
+  return <button type="button" className="btn-quiet" onClick={() => api('/logout', { method: 'POST' }).then(onUser)}>{t('Sign out')}</button>
+}
+
 /** Whether a position lies in a district. True when we cannot tell. */
 export function inDistrict(file, id, lat, lng) {
   const shape = file?.features.find((f) => f.properties.id === id)?.geometry
@@ -152,6 +157,7 @@ function MonthPicker({ value, onChange, labelledBy }) {
 function Field({ field, value, onChange }) {
   const { t } = useI18n()
   const id = useId()
+  const [shown, setShown] = useState(false)
   const { type = 'text', options, required, hint } = field
   const common = { id, required, className: 'input', 'aria-describedby': hint ? `${id}-hint` : undefined }
   const text = (e) => onChange(e.target.value === '' ? null : e.target.value)
@@ -178,7 +184,37 @@ function Field({ field, value, onChange }) {
           </select>
         ) : type === 'number' ? (
           <input {...common} type="number" step="any" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} />
-        ) : <input {...common} type={type} autoComplete={field.autoComplete} minLength={field.minLength} value={value ?? ''} onChange={text} />}
+        ) : type === 'phone' ? (
+          <div className="flex items-stretch overflow-hidden rounded-xl border border-edge bg-background focus-within:ring-2 focus-within:ring-leaf">
+            <span className="flex shrink-0 items-center gap-1.5 border-r border-border bg-muted px-3 text-sm font-medium" title={`${t('India')} (+91)`}>
+              <span aria-hidden="true">🇮🇳</span>
+              <span className="sr-only">{t('India')}</span>
+              <span className="tabular-nums">+91</span>
+            </span>
+            <input
+              id={id}
+              required={required}
+              type="tel"
+              inputMode="tel"
+              autoComplete={field.autoComplete}
+              placeholder="98765 43210"
+              aria-describedby={hint ? `${id}-hint` : undefined}
+              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none"
+              value={(value ?? '').replace(/^\+91\s*/, '')}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/^\+91\s*/, '').trimStart()
+                onChange(raw.trim() ? `+91 ${raw.trim()}` : null)
+              }}
+            />
+          </div>
+        ) : type === 'password' ? (
+          <div className="relative flex items-center">
+            <input {...common} className="input pr-12" type={shown ? 'text' : 'password'} autoComplete={field.autoComplete} minLength={field.minLength} maxLength={field.maxLength} value={value ?? ''} onChange={text} />
+            <button type="button" className="absolute right-2 grid h-9 w-9 place-items-center rounded-full text-muted-foreground" aria-label={t(shown ? 'Hide password' : 'Show password')} title={t(shown ? 'Hide password' : 'Show password')} onClick={() => setShown((v) => !v)}>
+              <Icon name={shown ? 'eyeOff' : 'eye'} size={18} />
+            </button>
+          </div>
+        ) : <input {...common} type={type} autoComplete={field.autoComplete} minLength={field.minLength} maxLength={field.maxLength} value={value ?? ''} onChange={text} />}
       {hint && <p id={`${id}-hint`} className="muted mt-1">{t(hint)}</p>}
     </div>
   )

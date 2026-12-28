@@ -251,6 +251,16 @@ def _redact(text: str) -> str:
     return PRIVATE.sub("[removed]", text)
 
 
+def clean_location(raw: str | None) -> str | None:
+    """Normalize and PII-redact a voluntarily provided district/state label (never raw GPS)."""
+    if not raw:
+        return None
+    cleaned = " ".join(_redact(raw).split())[:120]
+    if not cleaned or cleaned.replace("[removed]", "").strip(" ,;:-") == "":
+        return None
+    return cleaned
+
+
 def _valid_api_url(url: str) -> bool:
     try:
         parsed = urlsplit((url or "").strip())
@@ -323,7 +333,7 @@ def ask_kisan_answer(db: Session, asked, visitor: str, client_ip: str | None = N
     clean_q = _redact(asked.question)
     outgoing_q = clean_q
     if asked.location:
-        loc = _redact(asked.location).strip()[:120]
+        loc = clean_location(asked.location)
         if loc and loc.lower() not in clean_q.lower():
             outgoing_q = f"{clean_q} (Farmer's location: {loc})"
     headers = {"Content-Type": "application/json", "X-Visitor-Id": visitor_rate_key(client_ip, visitor)}

@@ -23,11 +23,21 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small"
 CHAT_MODEL = os.getenv("CHAT_MODEL") or "gpt-4.1-mini"
 # Answers written by OpenAI in one day, for all visitors together. After that the assistant only searches the site.
 ASSISTANT_DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT") or 300)
+# Days to keep anonymous assistant usage logs (0 keeps them indefinitely).
+ASSISTANT_LOG_RETENTION_DAYS = int(os.getenv("ASSISTANT_LOG_RETENTION_DAYS") or 90)
 
 # Ask Kisan AI remote RAG backend (/query endpoint via cloudflared tunnel or custom domain).
 ASK_KISAN_API_URL = (os.getenv("ASK_KISAN_API_URL") or "").strip().rstrip("/")
 ASK_KISAN_TIMEOUT_SECONDS = float(os.getenv("ASK_KISAN_TIMEOUT_SECONDS") or 25)
 ASK_KISAN_SERVICE_KEY = (os.getenv("ASK_KISAN_SERVICE_KEY") or "").strip()
+
+# Supabase Auth (backend-managed; uses the new publishable key + JWKS JWT verification, no legacy anon/service_role keys).
+SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_PUBLISHABLE_KEY = (os.getenv("SUPABASE_PUBLISHABLE_KEY") or "").strip()
+SUPABASE_AUTH_TIMEOUT_SECONDS = float(os.getenv("SUPABASE_AUTH_TIMEOUT_SECONDS") or 15)
+
+# Optional Google reCAPTCHA v2 secret for public sign-up (leave blank or placeholder to skip in local dev).
+RECAPTCHA_SECRET_KEY = (os.getenv("RECAPTCHA_SECRET_KEY") or "").strip()
 
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT") or 587)

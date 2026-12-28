@@ -28,6 +28,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const DriversPage = lazy(() => import('./pages/DriversPage').then((m) => ({ default: m.DriversPage })))
 const DriverPage = lazy(() => import('./pages/DriversPage').then((m) => ({ default: m.DriverPage })))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
+const LogoutPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.LogoutPage })))
 const TripPage = lazy(() => import('./pages/TripPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const BasicMap = import.meta.env.DEV && lazy(() => import('./examples/BasicMap'))
@@ -84,7 +85,7 @@ export default function App() {
     const name = [...MARKET, ...MENU, ...LEGAL, ['/dashboard', 'Dashboard'], ['/account', 'Your account'], ['/requirements/new', 'Post what you need']].findLast(([to]) => pathname === to)?.[1]
     if (name) document.title = `${t(name)} | AskKisan`
   }, [pathname, t])
-  const chat = useTalk()
+  const chat = useTalk(user)
   const fullScreen = pathname === '/explore'
   const buyer = user?.role === 'business' || user?.role === 'consumer'
   return (
@@ -116,7 +117,7 @@ export default function App() {
             <Route path="/producers" element={<DirectoryPage key="producers" producers />} />
             <Route path="/buyers" element={<DirectoryPage key="buyers" producers={false} />} />
             <Route path="/deals/:id" element={<DealPage user={user} />} />
-            <Route path="/dashboard" element={<DashboardPage user={user} />} />
+            <Route path="/dashboard" element={<DashboardPage user={user} onUser={reload} />} />
             <Route path="/prices" element={<PricesPage />} />
             <Route path="/intelligence" element={<IntelligencePage />} />
             <Route path="/intelligence/:id" element={<CropPage />} />
@@ -128,8 +129,9 @@ export default function App() {
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/drivers/:id" element={<DriverPage />} />
             <Route path="/account" element={<AccountPage user={user} onUser={reload} />} />
+            <Route path="/logout" element={<LogoutPage onUser={reload} />} />
             <Route path="/trip/:token" element={<TripPage />} />
-            <Route path="/admin" element={user === undefined ? <Loading /> : !user ? <Navigate to="/account?next=/admin" replace /> : user.role === 'admin' ? <I18nProvider only="en"><AdminPage /></I18nProvider>
+            <Route path="/admin" element={user === undefined ? <Loading /> : !user ? <Navigate to="/account?next=/admin" replace /> : user.role === 'admin' ? <I18nProvider only="en"><AdminPage onUser={reload} /></I18nProvider>
               : <div className="page"><p>{t('Please sign in as an administrator.')}</p><p><Link className="btn" to="/account">{t('Your account')}</Link></p></div>} />
             {BasicMap && <Route path="/map-example" element={<BasicMap />} />}
             <Route path="*" element={<div className="page"><h1>{t('Page not found')}</h1><Link className="link" to="/">{t('Go to the home page')}</Link></div>} />

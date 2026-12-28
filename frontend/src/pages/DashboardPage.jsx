@@ -9,7 +9,7 @@ import { Need, NeedForProducer } from '../components/Requirements'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { AVAILABILITY, GROUPS, ORDER_STEPS, TYPES, UNITS } from '../options'
-import { Fields, mayLeave, Notice, useAction, useLoad } from '../ui'
+import { Fields, mayLeave, Notice, SignOutButton, useAction, useLoad } from '../ui'
 
 const REVIEW = { draft: 'Draft', pending: 'Waiting for approval', published: 'On the site', rejected: 'Not approved' }
 
@@ -357,7 +357,7 @@ const PARTS = {
 }
 const FOR = { producer: ['listings', 'demand', 'orders', 'members', 'sales', 'requirements', 'saved', 'profiles', 'news'], business: ['requirements', 'orders', 'saved', 'profiles', 'news'], consumer: ['orders', 'saved', 'requirements', 'news'] }
 
-export default function DashboardPage({ user }) {
+export default function DashboardPage({ user, onUser }) {
   const { t } = useI18n()
   const [params] = useSearchParams()
   if (user === undefined) return null
@@ -371,6 +371,7 @@ export default function DashboardPage({ user }) {
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="mr-auto">{user.organisation ?? user.name}</h1>
         <Link className="link" to="/account">{t('Account settings')}</Link>
+        <SignOutButton onUser={onUser} />
       </div>
       <Tabs label={t('Dashboard')} open={tab}>
         {tabs.map((key) => <Link key={key} to={`?tab=${key}`} aria-current={key === tab ? 'page' : undefined}>{t(PARTS[key][0])}</Link>)}

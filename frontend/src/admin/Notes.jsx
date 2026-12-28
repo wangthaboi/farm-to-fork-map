@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { bring, Fields, Notice, useAction, useForm, useLoad } from '../ui'
+import { AssistantUsage } from './AssistantUsage'
 
 const STATUS = { unchecked: { label: 'Not checked' }, checked: { label: 'Checked' }, hidden: { label: 'Hidden' } }
 const FIELDS = [
@@ -54,6 +55,19 @@ export function Notes() {
           </span>
         </li>
       ))}</ul>
+    </div>
+  )
+}
+
+export function AssistantAdmin() {
+  const [sub, setSub] = useState('usage')
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Assistant sections">
+        <button type="button" role="tab" aria-selected={sub === 'usage'} className={`tab ${sub === 'usage' ? 'on' : ''}`} onClick={() => setSub('usage')}>Usage</button>
+        <button type="button" role="tab" aria-selected={sub === 'notes'} className={`tab ${sub === 'notes' ? 'on' : ''}`} onClick={() => setSub('notes')}>Notes</button>
+      </div>
+      {sub === 'usage' ? <AssistantUsage /> : <Notes />}
     </div>
   )
 }

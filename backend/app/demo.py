@@ -12,7 +12,6 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.api.admin import load_chatbot_notes
-from app.auth import hash_password
 from app.config import FRONTEND_DIR, IS_DEMO
 from app.db import SessionLocal
 from app.models import (
@@ -78,9 +77,8 @@ LISTINGS = [
 
 def fill_market(db, people: list[Profile], today) -> None:
     """Made-up trade: something in every state, so each page and each part of the team's queue can be seen."""
-    secret = hash_password("demo-password")
     farmer, buyer, consumer = (
-        User(email=f"{role}@demo.test", name=f"Demo {role}", role=kind, organisation=place, password_hash=secret, email_alerts=False)
+        User(email=f"{role}@demo.test", name=f"Demo {role}", role=kind, organisation=place, email_alerts=False)
         for role, kind, place in (("farmer", "producer", None), ("buyer", "business", "Demo Spice House, Siliguri"), ("consumer", "consumer", None))
     )
     db.add_all([farmer, buyer, consumer])
@@ -213,5 +211,5 @@ if __name__ == "__main__":
         raise SystemExit('Set DATABASE_URL to a file with "demo" in its name, for example sqlite:///demo.db')
     prepare_database()
     fill()
-    create_admin("admin@demo.test", "demo-password")
+    create_admin("admin@demo.test")
     print("Demonstration database ready. Sign in as admin@, farmer@, buyer@ or consumer@demo.test with demo-password.")

@@ -686,6 +686,167 @@ END $$;
 
 UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
 
+-- Running upgrade 0006 -> 0007
+
+CREATE TABLE roles (
+    slug VARCHAR(20) NOT NULL, 
+    label VARCHAR(60) NOT NULL, 
+    allow_self_register BOOLEAN NOT NULL, 
+    is_system BOOLEAN NOT NULL, 
+    PRIMARY KEY (slug)
+);
+
+CREATE TABLE role_permissions (
+    id SERIAL NOT NULL, 
+    role_slug VARCHAR(20) NOT NULL, 
+    resource VARCHAR(40) NOT NULL, 
+    can_view BOOLEAN NOT NULL, 
+    can_create BOOLEAN NOT NULL, 
+    can_edit BOOLEAN NOT NULL, 
+    can_delete BOOLEAN NOT NULL, 
+    scope VARCHAR(10) NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(role_slug) REFERENCES roles (slug) ON DELETE CASCADE, 
+    UNIQUE (role_slug, resource)
+);
+
+CREATE INDEX ix_role_permissions_role_slug ON role_permissions (role_slug);
+
+INSERT INTO roles (slug, label, allow_self_register, is_system) VALUES ('producer', 'Producer', true, true);
+
+INSERT INTO roles (slug, label, allow_self_register, is_system) VALUES ('business', 'Business / MSME', true, true);
+
+INSERT INTO roles (slug, label, allow_self_register, is_system) VALUES ('consumer', 'Consumer', true, true);
+
+INSERT INTO roles (slug, label, allow_self_register, is_system) VALUES ('admin', 'Administrator', false, true);
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (1, 'producer', 'profiles', true, true, true, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (2, 'producer', 'listings', true, true, true, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (3, 'producer', 'requirements', true, true, true, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (4, 'producer', 'offers', true, true, true, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (5, 'producer', 'deals', true, true, true, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (6, 'producer', 'reviews', true, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (7, 'producer', 'favourites', true, true, false, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (8, 'producer', 'reports', false, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (9, 'producer', 'prices', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (10, 'producer', 'intelligence', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (11, 'producer', 'assistant', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (12, 'business', 'profiles', true, true, true, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (13, 'business', 'listings', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (14, 'business', 'requirements', true, true, true, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (15, 'business', 'offers', true, false, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (16, 'business', 'deals', true, true, true, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (17, 'business', 'reviews', true, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (18, 'business', 'favourites', true, true, false, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (19, 'business', 'reports', false, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (20, 'business', 'prices', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (21, 'business', 'intelligence', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (22, 'business', 'assistant', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (23, 'consumer', 'profiles', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (24, 'consumer', 'listings', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (25, 'consumer', 'requirements', true, true, true, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (26, 'consumer', 'offers', true, false, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (27, 'consumer', 'deals', true, true, true, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (28, 'consumer', 'reviews', true, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (29, 'consumer', 'favourites', true, true, false, true, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (30, 'consumer', 'reports', false, true, false, false, 'own');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (31, 'consumer', 'prices', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (32, 'consumer', 'intelligence', true, false, false, false, 'all');
+
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES (33, 'consumer', 'assistant', true, false, false, false, 'all');
+
+SELECT setval(pg_get_serial_sequence('role_permissions', 'id'), (SELECT max(id) FROM role_permissions));
+
+ALTER TABLE users ADD COLUMN auth_user_id VARCHAR(64);
+
+CREATE UNIQUE INDEX ix_users_auth_user_id ON users (auth_user_id);
+
+ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY(role) REFERENCES roles (slug);
+
+ALTER TABLE users DROP COLUMN password_hash;
+
+DROP TABLE login_sessions;
+
+ALTER TABLE roles ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE role_permissions ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON TABLE roles, role_permissions FROM anon, authenticated;
+    END IF;
+END $$;
+
+UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';
+
+-- Running upgrade 0007 -> 0008
+
+CREATE TABLE assistant_usage (
+    id SERIAL NOT NULL, 
+    visitor_key VARCHAR(64) NOT NULL, 
+    user_id INTEGER, 
+    user_role VARCHAR(20) NOT NULL, 
+    session_id VARCHAR(128), 
+    location VARCHAR(120), 
+    location_declined BOOLEAN NOT NULL, 
+    language VARCHAR(16) NOT NULL, 
+    mode VARCHAR(20) NOT NULL, 
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_assistant_usage_visitor_key ON assistant_usage (visitor_key);
+
+CREATE INDEX ix_assistant_usage_user_id ON assistant_usage (user_id);
+
+CREATE INDEX ix_assistant_usage_session_id ON assistant_usage (session_id);
+
+CREATE INDEX ix_assistant_usage_created_at ON assistant_usage (created_at);
+
+ALTER TABLE users ADD COLUMN location VARCHAR(120);
+
+ALTER TABLE assistant_usage ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON TABLE assistant_usage FROM anon, authenticated;
+    END IF;
+END $$;
+
+UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
+
 INSERT INTO commodities (id, name, category, names, aliases, featured) VALUES
 (1, 'Large cardamom', 'spice', '{"hi": "बड़ी इलायची", "ne": "अलैंची", "bn": "বড় এলাচ"}', '["cardamom", "alaichi", "elaichi", "इलायची", "এলাচ"]', TRUE),
 (2, 'Ginger', 'spice', '{"hi": "अदरक", "ne": "अदुवा", "bn": "আদা"}', '["adrak", "aduwa", "ada"]', TRUE),
@@ -1490,266 +1651,47 @@ INSERT INTO districts (id, name, state, lat, lng, mapping) VALUES
 (90283, 'Muzaffarabad', 'Jammu & Kashmir', 34.4168, 73.6131, FALSE),
 (90298, 'Mirpur', 'Jammu & Kashmir', 33.3143, 73.8247, FALSE);
 
-INSERT INTO vector_embeddings (id, source_table, source_id, title, content, source, status, vector, created_at) VALUES
-(1, 'government_schemes', 1, 'PM-KISAN', 'Central income support scheme for eligible landholding farmer families. Provides ₹6,000 annually in three DBT installments of ₹2,000 each. Requires Aadhaar, bank account, land records and mobile number. Registration through PM-KISAN portal, CSC or Agriculture Department. Excludes institutional landholders, income taxpayers and other notified ineligible categories.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(2, 'government_schemes', 2, 'PMFBY (Pradhan Mantri Fasal Bima Yojana)', 'Crop insurance against natural calamities, pests and diseases. Covers prevented sowing, yield loss, localized calamities, mid-season adversity and post-harvest losses for notified crops. Farmer premium: 2% for Kharif, 1.5% for Rabi and 5% for commercial and horticultural crops. Requires Aadhaar, land details, bank account and crop details.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(3, 'government_schemes', 3, 'Kisan Credit Card (KCC)', 'Provides affordable institutional credit for crop cultivation, allied agriculture and working capital. Features revolving credit, flexible repayment linked to harvest and concessional interest with interest subvention for timely repayment where applicable. Requires Aadhaar, land records, bank documents and PAN where applicable.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(4, 'government_schemes', 4, 'Soil Health Card Scheme', 'Provides soil testing reports containing pH, organic carbon, nitrogen, phosphorus, potassium and micronutrients with nutrient management and fertilizer recommendations to improve soil fertility and crop productivity.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(5, 'government_schemes', 5, 'Pradhan Mantri Krishi Sinchai Yojana (PMKSY)', 'Improves irrigation coverage and water-use efficiency through Har Khet Ko Pani, Per Drop More Crop and Watershed Development. Supports micro-irrigation and water conservation.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(6, 'government_schemes', 6, 'Paramparagat Krishi Vikas Yojana (PKVY)', 'Promotes organic farming through cluster-based cultivation. Supports organic certification, farmer training, organic inputs and market linkage. Particularly beneficial for regions practicing organic agriculture.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(7, 'government_schemes', 7, 'National Mission for Sustainable Agriculture (NMSA)', 'Promotes climate-resilient agriculture through water conservation, improved soil health, resource-use efficiency and sustainable farming practices.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(8, 'government_schemes', 8, 'Sub-Mission on Agricultural Mechanization (SMAM)', 'Provides subsidies on agricultural machinery, promotes farm mechanization and supports Custom Hiring Centres, especially benefiting small and marginal farmers.
-Who can apply: Individual farmers, Self Help Groups (SHGs), Farmer Producer Organizations (FPOs), cooperatives, rural entrepreneurs, and Custom Hiring Centres as per state guidelines.
-Who cannot: Applicants who have already received subsidy for the same machinery within the prescribed period or do not meet state eligibility norms may be excluded.
-Papers needed: Aadhaar Card, Identity Proof, Land Records, Bank Account Details, Passport Size Photograph, Mobile Number, and any state-specific documents.
-How to apply: Register on the state agriculture department portal, select machinery category, upload documents, submit application, and await verification and approval.
-Common mistakes: Incorrect Aadhaar details, bank account mismatch, duplicate subsidy applications, invalid land records, or incomplete document uploads.
-Help: Contact the respective State Agriculture Department or District Agriculture Office.
-What it gives: Financial assistance for purchase of tractors, power tillers, harvesters, seed drills, planters, sprayers, and other agricultural machinery. Support is also available for establishing Custom Hiring Centres.', 'https://agrimachinery.nic.in', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(9, 'government_schemes', 9, 'e-NAM (National Agriculture Market)', 'Online agricultural trading platform integrating regulated markets across India. Enables transparent price discovery, online trading, wider market access and reduced dependence on intermediaries.
-Who can apply: Farmers, traders, FPOs, commission agents and buyers registered with participating mandis.
-Who cannot: Users not registered with participating mandis or failing verification requirements.
-Papers needed: Aadhaar Card, Mobile Number, Bank Account Details and Identity Proof.
-How to apply: Register on the e-NAM portal or mobile app, complete verification, link bank account and begin trading.
-Common mistakes: Incorrect Aadhaar details, invalid bank information, incomplete registration and verification failures.
-Help: e-NAM Helpdesk and State Agricultural Marketing Boards.
-What it gives: Provides transparent price discovery, online bidding, wider market access, electronic trading and digital payments for agricultural produce.', 'https://enam.gov.in', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(10, 'government_schemes', 10, 'Agriculture Infrastructure Fund (AIF)', 'Provides medium and long-term financing for warehouses, cold storage, collection centres, processing units and packing facilities. Offers interest subvention, credit guarantee support and infrastructure loans.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(11, 'government_schemes', 11, 'National Livestock Mission (NLM)', 'Supports livestock sectors including sheep, goat, poultry and piggery. Provides financial assistance, breed improvement, fodder development, entrepreneurship support and farmer training.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(12, 'government_schemes', 12, 'Dairy-related schemes', 'Government initiatives supporting dairy farming through infrastructure development, milk production enhancement, dairy entrepreneurship, cooperative strengthening, financial assistance and modern dairy facilities.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(13, 'government_schemes', 13, 'State-specific agriculture schemes', 'State government schemes supporting seed distribution, irrigation, horticulture, organic farming, livestock, farm mechanization and other region-specific agricultural assistance programmes.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(14, 'scheme_faqs', 1, 'What is e-NAM?', 'National Agriculture Market (e-NAM) is a pan-India electronic trading platform that connects agricultural markets to facilitate transparent price discovery and better market access for farmers.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(15, 'scheme_faqs', 2, 'How do I register on e-NAM?', 'Farmers can register through the e-NAM portal, mobile app, or participating mandi by providing Aadhaar details, mobile number, bank account information, and other required documents.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(16, 'scheme_faqs', 3, 'Is e-NAM free for farmers?', 'Yes. Registration and participation on e-NAM are generally free for farmers.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(17, 'scheme_faqs', 4, 'Which states are covered under e-NAM?', 'e-NAM operates through hundreds of integrated APMC mandis across multiple states and union territories in India.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(18, 'scheme_faqs', 5, 'Can I sell produce outside my state?', 'Yes. e-NAM enables inter-state and intra-state trading, allowing buyers from different regions to participate in auctions.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(19, 'scheme_faqs', 6, 'What crops can be traded on e-NAM?', 'A wide range of commodities including cereals, pulses, oilseeds, fruits, vegetables, spices, and other notified agricultural produce can be traded.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(20, 'scheme_faqs', 7, 'How are prices determined?', 'Prices are determined through transparent online bidding and auction mechanisms where buyers compete for the produce.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(21, 'scheme_faqs', 8, 'How do online bidding and auctions work?', 'Registered buyers submit bids electronically through the platform. The highest valid bid is selected according to mandi rules.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(22, 'scheme_faqs', 9, 'How do I receive payment?', 'Payments are usually transferred electronically to the farmer''s registered bank account after successful completion of the transaction.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(23, 'scheme_faqs', 10, 'Can FPOs use e-NAM?', 'Yes. Farmer Producer Organizations (FPOs) can register and trade agricultural produce through the e-NAM platform.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(24, 'scheme_faqs', 11, 'What documents are required?', 'Commonly required documents include Aadhaar Card, mobile number, bank account details, identity proof, and mandi-specific documents.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(25, 'scheme_faqs', 12, 'Is Aadhaar mandatory?', 'Aadhaar is commonly used for identity verification. Requirements may vary depending on state regulations and mandi procedures.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(26, 'scheme_faqs', 13, 'How do I check mandi prices?', 'Farmers can view real-time mandi prices, arrivals, and bidding information through the e-NAM website and mobile application.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(27, 'scheme_faqs', 14, 'Can traders register on e-NAM?', 'Yes. Licensed traders and eligible buyers can register on e-NAM subject to applicable state and mandi regulations.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(28, 'scheme_faqs', 15, 'What should I do if my registration is rejected?', 'Review the rejection reason, correct any errors in submitted information or documents, and reapply. Assistance can also be sought from the mandi or e-NAM helpdesk.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(29, 'crop_production_guides', 1, 'Growing tea', 'Tea is a perennial plantation crop grown for its tender leaves. It thrives in cool, humid climates with well-distributed rainfall and is one of the most important commercial crops in the Himalayan region.
-Season: Perennial crop; planting mainly during monsoon (June–September)
-Soil: Deep, well-drained acidic loamy soil rich in organic matter with pH 4.5–5.5.
-Seed or plants: Vegetatively propagated saplings; approximately 12,000–14,000 plants/ha.
-Planting time: June–September is ideal for new plantations.
-Water: Young plants require regular irrigation during dry periods. Mature plants generally depend on rainfall but may need supplemental irrigation during prolonged dry spells.
-Manure and fertiliser: Apply well-decomposed organic manure annually along with balanced NPK based on soil test recommendations. Pruning residues can be composted and reused.
-Harvest: Plucking begins after bushes mature. Harvest two leaves and one bud every 7–10 days during the active growing season.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(30, 'crop_production_guides', 2, 'Growing large cardamom', 'Large Cardamom is a perennial spice crop cultivated under partial shade in hilly regions. It is valued for its aromatic capsules and is an important cash crop of Northeast India and Darjeeling hills.
-Season: Perennial; monsoon planting
-Soil: Well-drained forest loam rich in organic matter with pH 5.0–6.5 under partial shade.
-Seed or plants: Healthy suckers or tissue-cultured plants; about 2,500–3,000 clumps/ha.
-Planting time: May–July.
-Water: Maintain adequate soil moisture through mulching and irrigation during dry months while avoiding waterlogging.
-Manure and fertiliser: Apply 10–15 kg FYM per clump annually with balanced NPK as per soil test recommendations.
-Harvest: Harvest mature capsules from September to November. Dry immediately after harvest to preserve quality.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(31, 'crop_production_guides', 3, 'Growing ginger', 'Ginger is a rhizome spice crop grown for its pungent underground stems. It prefers warm, humid climates and well-drained fertile soils.
-Season: Kharif
-Soil: Loose, fertile, well-drained loamy soil rich in organic matter with pH 5.5–6.5.
-Seed or plants: 1,500–2,000 kg healthy seed rhizomes/ha.
-Planting time: April–June.
-Water: Irrigate immediately after planting and subsequently every 7–10 days depending on rainfall.
-Manure and fertiliser: Apply 20–25 t/ha FYM before planting along with recommended NPK in split doses.
-Harvest: Harvest after 7–9 months when leaves turn yellow and begin drying.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(32, 'crop_production_guides', 4, 'Growing turmeric', 'Turmeric is a tropical spice crop cultivated for its underground rhizomes. It is widely used as a spice, natural coloring agent, and medicinal plant.
-Season: Kharif
-Soil: Well-drained sandy loam or loamy soil rich in organic matter with pH 5.5–7.0.
-Seed or plants: 2,000–2,500 kg seed rhizomes/ha.
-Planting time: April–June.
-Water: Maintain consistent soil moisture throughout crop growth without waterlogging.
-Manure and fertiliser: Apply 20–25 t/ha FYM before planting and recommended NPK in split applications.
-Harvest: Harvest after 8–9 months when foliage completely dries.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(33, 'crop_production_guides', 5, 'Growing french bean', 'French Bean is a nutritious legume vegetable grown for its tender green pods. It performs well in cool to moderate climates and improves soil fertility through nitrogen fixation.
-Season: Spring, Kharif and Autumn depending on region
-Soil: Well-drained fertile loamy soil with pH 5.5–6.8.
-Seed or plants: Bush: 60–80 kg/ha; Pole: 25–30 kg/ha.
-Planting time: February–March, June–July and September–October depending on season.
-Water: Provide light irrigation after sowing and every 7–10 days during flowering and pod development.
-Manure and fertiliser: Apply 15–20 t/ha FYM before sowing with balanced NPK according to soil test.
-Harvest: Harvest tender pods 50–75 days after sowing. Pick every 2–3 days for continuous production.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(34, 'crop_production_guides', 6, 'Growing potato', 'Potato is a tuber crop grown for its edible underground tubers. It prefers cool weather and fertile, well-drained soils.
-Season: Rabi
-Soil: Well-drained sandy loam with pH 5.5–6.5.
-Seed or plants: 2,500–3,000 kg certified seed tubers/ha.
-Planting time: October–November in plains; February–March in hills.
-Water: Irrigate after planting and every 7–10 days. Avoid waterlogging.
-Manure and fertiliser: Apply FYM before planting with recommended NPK in split doses.
-Harvest: Harvest 90–120 days after planting when vines dry and tubers mature.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(35, 'crop_production_guides', 7, 'Growing maize', 'Maize is a cereal crop cultivated for grain, fodder, and industrial uses. It adapts well to diverse climatic conditions and has high yield potential.
-Season: Kharif, Rabi and Spring
-Soil: Fertile, well-drained loamy soil with pH 5.5–7.5.
-Seed or plants: 18–25 kg seed/ha.
-Planting time: June–July, October–November or January–February depending on season.
-Water: Critical irrigation at knee-high, tasseling and grain-filling stages.
-Manure and fertiliser: Apply FYM before sowing and recommended NPK in split applications.
-Harvest: Harvest when cobs mature and grains become hard with proper moisture content.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(36, 'crop_production_guides', 8, 'Growing rice', 'Rice is the principal staple cereal crop requiring abundant water during most of its growth period. It is widely cultivated in irrigated and rainfed ecosystems.
-Season: Kharif
-Soil: Clay loam to loamy soil with good water-holding capacity.
-Seed or plants: 20–40 kg seed/ha for transplanted rice.
-Planting time: Nursery in May–June; transplanting in June–July.
-Water: Maintain shallow standing water during vegetative growth and drain before harvest.
-Manure and fertiliser: Apply recommended NPK based on soil test with split nitrogen application.
-Harvest: Harvest when 80–85% of grains turn golden yellow.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(37, 'crop_production_guides', 9, 'Growing orange', 'Orange is a perennial citrus fruit crop valued for its nutritious and flavorful fruits. It grows best in subtropical climates with well-drained soils.
-Season: Perennial; planting during monsoon or spring
-Soil: Well-drained sandy loam with pH 5.5–7.0.
-Seed or plants: Healthy grafted saplings planted at approximately 6 × 6 m spacing.
-Planting time: July–August or February–March.
-Water: Young trees require regular irrigation. Mature trees need irrigation during prolonged dry periods.
-Manure and fertiliser: Apply FYM annually along with balanced NPK according to tree age and soil test.
-Harvest: Harvest mature fruits when they develop full colour and optimum sweetness.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(38, 'crop_production_guides', 10, 'Growing cabbage', 'Cabbage is a leafy vegetable grown for its compact heads. It performs best in cool climates and fertile soils with consistent moisture.
-Season: Rabi/Winter
-Soil: Fertile well-drained loamy soil with pH 6.0–6.8.
-Seed or plants: 400–500 g seed/ha for nursery.
-Planting time: Nursery: August–October; transplant after 30–40 days.
-Water: Irrigate every 7–10 days while preventing waterlogging.
-Manure and fertiliser: Apply FYM before transplanting and balanced NPK in split doses.
-Harvest: Harvest when heads are compact, firm and fully developed.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(39, 'crop_production_guides', 11, 'Growing cauliflower', 'Cauliflower is a cool-season vegetable cultivated for its edible white curd. It requires fertile soil and uniform moisture for high-quality production.
-Season: Rabi/Winter
-Soil: Well-drained fertile loam with pH 6.0–7.0.
-Seed or plants: 500–700 g seed/ha.
-Planting time: Nursery: May–September depending on variety.
-Water: Maintain uniform soil moisture throughout growth.
-Manure and fertiliser: Apply FYM before planting with balanced NPK according to soil test.
-Harvest: Harvest when curds are compact, white and before flower buds loosen.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(40, 'crop_production_guides', 12, 'Growing tomato', 'Tomato is a widely cultivated vegetable crop grown for its edible fruits. It is an important source of vitamins and is used fresh as well as in processed products.
-Season: Kharif, Rabi and Summer
-Soil: Well-drained fertile loamy soil rich in organic matter with pH 6.0–7.0.
-Seed or plants: 250–350 g seed/ha for nursery.
-Planting time: June–July, October–November or January–February depending on region.
-Water: Irrigate every 5–7 days, especially during flowering and fruit development.
-Manure and fertiliser: Apply 20–25 t/ha FYM before planting with recommended NPK in split doses. Stake plants where necessary.
-Harvest: Harvest fruits at mature green, breaker or fully ripe stage depending on market demand.', 'Ask Kisan AI', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(41, 'crop_advisory', 1, 'Tea: Before land preparation', 'Select high-quality, disease-free tea planting material from certified nurseries. Prepare the field with proper drainage before planting.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(42, 'crop_advisory', 2, 'Tea: At planting stage', 'Maintain recommended spacing and plant during periods of adequate soil moisture to ensure good establishment.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(43, 'crop_advisory', 3, 'Tea: Heavy rainfall forecast', 'Clean drainage channels immediately to prevent waterlogging and reduce root diseases.', 'IMD / Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(44, 'crop_advisory', 4, 'Tea: Extended dry spell', 'Provide light irrigation to young tea bushes and apply mulch to conserve soil moisture.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(45, 'crop_advisory', 5, 'Tea: Tea mosquito bug observed', 'Monitor affected bushes regularly and adopt integrated pest management practices. Remove severely affected shoots.', 'ICAR', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(46, 'crop_advisory', 6, 'Tea: Blister blight symptoms detected', 'Remove infected leaves and maintain field sanitation. Follow recommended fungicidal or organic control measures where appropriate.', 'ICAR', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(47, 'crop_advisory', 7, 'Tea: Routine nutrient management', 'Apply well-decomposed compost or recommended nutrients based on soil test results to maintain healthy bush growth.', 'ICAR', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(48, 'crop_advisory', 8, 'Tea: Harvest stage reached', 'Pluck only two leaves and one bud at regular intervals to maintain premium tea quality.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(49, 'crop_advisory', 9, 'Tea: Immediately after harvest', 'Store harvested green leaves in a cool, shaded, well-ventilated place and transport promptly for processing.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(50, 'crop_advisory', 10, 'Tea: General crop maintenance', 'Regularly prune bushes, remove weeds, monitor pests and diseases, and maintain field hygiene throughout the year.', 'Tea Board of India', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(51, 'crop_advisory', 11, 'Large cardamom: Before establishing a large cardamom plantation', 'Select well-drained forest-loamy soil on gentle to medium slopes. Avoid waterlogged sites and maintain suitable partial shade; around 50% shade is recommended in the Sikkim cultivation guidance. Use contour-based layout where appropriate to reduce erosion on slopes.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(52, 'crop_advisory', 12, 'Large cardamom: Selecting planting material for a new plantation or gap filling', 'Use healthy, disease-free planting material. Avoid collecting planting material from gardens showing Chirkey, Furkey or other disease symptoms. Inspect mother clumps carefully before selecting planting material.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(53, 'crop_advisory', 13, 'Large cardamom: Planting during the suitable establishment period', 'Plant large cardamom mainly during May to July, with June to July being the preferred period in the Sikkim cultivation guidance when soil moisture is suitable. Use mature tillers with appropriate vegetative buds as planting material.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(54, 'crop_advisory', 14, 'Large cardamom: Dry periods or inadequate soil moisture', 'Maintain adequate soil moisture during dry periods while preventing waterlogging. Ensure drainage channels remain functional, particularly on sloping land, because excess water is unsuitable for large cardamom.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(55, 'crop_advisory', 15, 'Large cardamom: Weed growth in the plantation', 'Carry out regular weeding to reduce competition and maintain field sanitation. ICAR recommends regular weeding in June and again in August for large cardamom fields. Avoid leaving excessive old plant debris and weeds in the plantation.', 'ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(56, 'crop_advisory', 16, 'Large cardamom: Pale green or yellow longitudinal mosaic streaks appearing on young leaves', 'Inspect plants regularly for Chirkey symptoms. Do not use infected planting material. Remove and destroy severely affected plants to reduce disease spread, maintain field sanitation, and sterilize tools before working in healthy areas.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(57, 'crop_advisory', 17, 'Large cardamom: Stunted shoots, small pale-green curled leaves and poor flowering', 'Inspect the plantation for Furkey symptoms. Remove and destroy infected plants, avoid collecting planting material from affected gardens, maintain field sanitation, and sterilize tools to reduce mechanical transmission. Do not use infected plants for propagation.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(58, 'crop_advisory', 18, 'Large cardamom: Water-soaked leaf lesions that enlarge and develop into brown or black blighted areas', 'Inspect leaves and pseudostems regularly. Avoid collecting planting material from infected gardens, remove diseased plant material and field debris, maintain field sanitation, and use healthy planting material. The Sikkim Agriculture Department recommends biological management measures including Trichoderma harzianum and Pseudomonas fluorescens.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(59, 'crop_advisory', 19, 'Large cardamom: Insect pest activity is observed in the plantation', 'Inspect plants regularly for insect pests and manage them using integrated pest management practices. ICAR recommends neem oil at 1500 ppm at 3 ml per litre of water at 20-day intervals, with a minimum of four applications, as part of its 2025 large-cardamom advisory.', 'ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(60, 'crop_advisory', 20, 'Large cardamom: Large cardamom capsules are ready for harvest and curing', 'Harvest mature capsules carefully and dry them promptly after harvest. Use improved curing methods where available to preserve colour and aroma. After drying, remove tails, grade the capsules and store them in moisture-proof containers. Dried cardamom should have moisture content of not more than 10% for better shelf life.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(61, 'crop_advisory', 21, 'Ginger: Before planting ginger in the field', 'Prepare raised beds across the slope where appropriate and provide adequate drainage to prevent water stagnation. Ginger is particularly vulnerable to rhizome and soft rot under poorly drained conditions. Use well-decomposed organic manure during land preparation.', 'ICAR Kharif Agro-Advisories 2025; Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(62, 'crop_advisory', 22, 'Ginger: Selecting seed rhizomes before planting', 'Select healthy, disease-free seed rhizomes from reliable planting material. Avoid rhizomes showing rot, discoloration, injury or other disease symptoms. Healthy rhizomes should have viable buds suitable for establishment.', 'ICAR Kharif Agro-Advisories 2025; Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(63, 'crop_advisory', 23, 'Ginger: Before planting healthy ginger rhizomes', 'Treat seed rhizomes before planting using an appropriate biological treatment such as Pseudomonas fluorescens or Trichoderma-based treatment according to locally recommended practice. Allow treated rhizomes to drain and dry appropriately before planting.', 'ICAR Kharif Agro-Advisories 2025; Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(64, 'crop_advisory', 24, 'Ginger: During ginger planting', 'Plant healthy rhizomes in shallow pits on prepared raised beds with viable buds facing upward. Maintain adequate spacing between plants and rows to allow proper development, aeration and intercultural operations. Ginger is commonly planted from late winter to spring in Sikkim conditions.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(65, 'crop_advisory', 25, 'Ginger: After planting and during periods of changing soil moisture', 'Mulch ginger beds with suitable organic plant material after planting to conserve soil moisture, suppress weeds, reduce soil erosion and moderate soil temperature. Maintain adequate moisture but prevent prolonged water stagnation.', 'ICAR Kharif Agro-Advisories 2025; Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(66, 'crop_advisory', 26, 'Ginger: Weed growth during crop development', 'Carry out timely hand weeding according to weed pressure. Earth up exposed rhizomes after weeding where necessary and maintain sufficient mulch. Good field sanitation also reduces places where pests and diseases can persist.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(67, 'crop_advisory', 27, 'Ginger: Lower leaves begin yellowing and pseudostems become soft or can be pulled out easily', 'Inspect ginger fields frequently during wet periods for soft rot symptoms. Improve drainage immediately and prevent water stagnation. Uproot and safely dispose of infected plants and avoid spreading contaminated soil or planting material. Biological treatments such as Trichoderma and Pseudomonas may be used according to local recommendations.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(68, 'crop_advisory', 28, 'Ginger: Yellowing, wilting and progressive drying of ginger plants or water-soaked rhizome symptoms', 'Remove affected plants promptly and maintain strict field sanitation. Use only disease-free planting material, avoid moving contaminated soil or water between healthy and affected areas, and practise crop rotation with suitable non-host crops. Good drainage and preventive disease management are important.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(69, 'crop_advisory', 29, 'Ginger: Central shoots show boring damage, yellowing or drying', 'Inspect plants regularly for shoot-borer damage. Remove and destroy severely affected shoots and maintain field sanitation. Neem-based or biological pest-management measures may be used as part of an integrated pest-management approach when infestation is detected.', 'Agriculture Department, Government of Sikkim; ICAR', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(70, 'crop_advisory', 30, 'Ginger: Ginger plants have reached harvest maturity', 'Harvest ginger when the crop has reached the appropriate maturity for its intended use. Handle rhizomes carefully to avoid injuries, separate damaged or diseased rhizomes, and store only healthy, fully developed rhizomes under suitable conditions. Healthy, injury-free planting material should be selected for the next crop.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(71, 'crop_advisory', 31, 'Turmeric: Before planting turmeric', 'Prepare well-drained raised or furrowed beds before planting. Ensure free movement of rainwater through drainage channels and avoid planting turmeric in fields where water stagnates. Thorough land preparation and good drainage help reduce rhizome-rot risk.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(72, 'crop_advisory', 32, 'Turmeric: Selecting turmeric seed rhizomes', 'Select healthy, disease-free mother rhizomes or finger rhizomes for planting. Do not use rhizomes showing rot, discoloration, injury or other disease symptoms. Disease-free planting material is important for preventing seed-borne disease.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(73, 'crop_advisory', 33, 'Turmeric: Before planting seed rhizomes', 'Treat seed rhizomes before planting using an appropriate locally recommended treatment. The Sikkim Agriculture Department recommends Bordeaux mixture treatment for rhizome-rot prevention, while Trichoderma-based rhizome treatment is recommended for leaf-blight management.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(74, 'crop_advisory', 34, 'Turmeric: During turmeric planting', 'Plant healthy whole or split rhizomes on prepared raised beds with the buds facing upward. Maintain approximately 45–60 cm between rows and 15–20 cm between plants under the Sikkim cultivation guidance. Cover planted rhizomes properly with soil and organic material.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(75, 'crop_advisory', 35, 'Turmeric: After planting and during crop growth', 'Mulch turmeric beds with suitable organic material soon after planting to conserve soil moisture, suppress weeds and reduce soil erosion. Maintain adequate moisture while ensuring excess rainwater drains away quickly.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(76, 'crop_advisory', 36, 'Turmeric: Weed growth or excessive plant debris in the turmeric field', 'Keep the field clean through timely weeding and removal of diseased plant material. Maintain mulch after weeding where appropriate. Good field sanitation reduces sources of disease and competition for crop resources.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(77, 'crop_advisory', 37, 'Turmeric: Lower leaves yellow and rhizomes show brown, water-soaked or rotting tissue', 'Inspect turmeric regularly during wet conditions. Remove infected clumps from the field and improve drainage immediately. Avoid using infected rhizomes as planting material. Crop rotation and appropriate soil or rhizome treatment should be used as part of disease management.', 'Agriculture Department, Government of Sikkim; ICAR Kharif Agro-Advisories 2025', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(78, 'crop_advisory', 38, 'Turmeric: Water-soaked spots and progressive blighting appear on turmeric leaves', 'Inspect leaves regularly, particularly under moist conditions. Remove severely affected plant material, maintain field sanitation and use disease-free planting material. Biological treatments such as Trichoderma may be incorporated into disease-management practices according to local recommendations.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(79, 'crop_advisory', 39, 'Turmeric: Brown spots or blotches appear on turmeric leaves during humid weather', 'Monitor the crop for leaf spot and leaf blotch, particularly during August to November. Maintain field sanitation, avoid excessive shading and use crop rotation where appropriate. Disease-management sprays should only be used according to locally approved recommendations and label directions.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(80, 'crop_advisory', 40, 'Turmeric: Turmeric crop has reached harvest maturity', 'Turmeric is generally ready for harvesting about 9–11 months after planting, depending on variety. Harvest mature rhizomes carefully, wash and clean them properly, and separate damaged or diseased rhizomes. For dry turmeric, properly dry the cleaned rhizomes before storage or processing.', 'Agriculture Department, Government of Sikkim', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(81, 'crop_advisory', 41, 'French bean: Before planting French bean', 'Prepare loose, fertile and well-drained soil before planting. Ensure that excess rainwater can drain freely from the field, particularly in the hilly areas of Darjeeling. Avoid planting French bean in locations where water stagnates.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(82, 'crop_advisory', 42, 'French bean: Selecting French bean seed', 'Select clean, healthy and disease-free French bean seeds for planting. Avoid seeds that are shrivelled, damaged, discoloured or affected by visible disease symptoms. Good quality seed supports uniform germination and healthy crop establishment.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(83, 'crop_advisory', 43, 'French bean: Before planting French bean seed', 'Use an appropriate locally recommended seed treatment before planting to reduce the risk of seed-borne and soil-borne diseases. Biological seed treatments may be preferred where suitable under local cultivation practices.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(84, 'crop_advisory', 44, 'French bean: During French bean planting', 'Sow French bean in well-prepared soil with adequate spacing between plants and rows to allow proper air circulation and field operations. Avoid very dense planting because excessive humidity within the crop canopy can encourage disease development.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(85, 'crop_advisory', 45, 'French bean: After planting and during French bean crop growth', 'Maintain adequate and uniform soil moisture during germination, flowering and pod formation. Avoid excessive irrigation and water stagnation, especially during periods of heavy rainfall. Provide drainage channels where necessary.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(86, 'crop_advisory', 46, 'French bean: Weed growth or diseased plant material in the French bean field', 'Remove weeds regularly and maintain good field sanitation. Remove severely diseased or dead plant material from the field rather than allowing it to remain around healthy plants. Proper sanitation reduces pest and disease pressure.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(87, 'crop_advisory', 47, 'French bean: Clusters of small insects appear on young French bean shoots, leaves or tender plant parts', 'Inspect young shoots and leaves regularly for aphids. Remove heavily infested plant parts where practical and encourage beneficial insects. If infestation becomes severe, use only locally approved pest-management measures according to recommended directions.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(88, 'crop_advisory', 48, 'French bean: Young French bean plants show wilting, yellowing or damage around the stem', 'Inspect young plants regularly for symptoms of bean fly attack. Remove and destroy severely affected plants where appropriate and maintain field sanitation. Early detection and removal of affected plants can help reduce pest spread.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(89, 'crop_advisory', 49, 'French bean: French bean plants wilt and roots show brown or rotting tissue, particularly after prolonged wet conditions', 'Improve field drainage immediately and prevent water stagnation. Remove severely affected plants and avoid using seed from diseased crops. Use healthy planting material and appropriate locally recommended disease-management practices to reduce root-rot risk.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(90, 'crop_advisory', 50, 'French bean: French bean pods have reached marketable tenderness', 'Harvest French bean pods while they are young, tender and suitable for consumption. Regular harvesting prevents pods from becoming fibrous and encourages continued production. Handle harvested pods carefully to avoid bruising and quality loss.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(91, 'crop_advisory', 51, 'Potato: Before planting potato', 'Prepare loose, friable and well-drained soil before planting. Ensure excess rainwater can drain freely, particularly on sloping land in Darjeeling. Avoid planting potato in fields where water stagnates.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(92, 'crop_advisory', 52, 'Potato: Selecting potato seed tubers', 'Select healthy, disease-free and properly developed seed tubers from a reliable source. Avoid tubers showing rot, cuts, excessive sprouting, discoloration or other disease symptoms. Healthy planting material is important for uniform crop establishment.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(93, 'crop_advisory', 53, 'Potato: Before planting potato seed tubers', 'Use healthy seed tubers and follow locally recommended seed treatment practices where required. Allow cut seed pieces to heal properly before planting and avoid planting damaged or rotting tubers.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(94, 'crop_advisory', 54, 'Potato: During potato planting', 'Plant healthy seed tubers at suitable depth and spacing in well-prepared soil. Maintain adequate spacing between rows and plants to allow proper tuber development, earthing-up and field operations. Avoid planting too deeply in heavy or poorly drained soil.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(95, 'crop_advisory', 55, 'Potato: Potato crop is experiencing dry soil or prolonged wet conditions', 'Maintain adequate soil moisture during crop establishment, tuber initiation and tuber development. Avoid excessive irrigation and water stagnation because prolonged wetness can increase the risk of tuber and root diseases.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(96, 'crop_advisory', 56, 'Potato: Weed growth or exposed potato tubers observed', 'Keep the field free from excessive weeds and carry out timely earthing-up. Maintain sufficient soil cover over developing tubers to protect them from sunlight, greening and physical damage.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(97, 'crop_advisory', 57, 'Potato: Dark water-soaked lesions appear on potato leaves during cool and humid weather', 'Inspect potato plants regularly during cool, humid and wet weather for signs of late blight. Remove severely affected plant material where practical and improve field aeration and drainage. If disease pressure becomes high, follow locally approved fungicide recommendations and label directions.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(98, 'crop_advisory', 58, 'Potato: Brown circular spots with concentric rings appear on older potato leaves', 'Monitor older leaves for early blight symptoms and maintain good field sanitation. Avoid prolonged leaf wetness and remove severely affected plant material where appropriate. Use locally approved disease-management measures when necessary.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(99, 'crop_advisory', 59, 'Potato: Potato tubers show rotting, lesions or damage before harvest', 'Maintain proper drainage and avoid harvesting or handling tubers under excessively wet conditions. Remove damaged or diseased tubers and do not store infected potatoes with healthy produce. Handle tubers carefully to prevent wounds that can lead to storage rot.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(100, 'crop_advisory', 60, 'Potato: Potato crop has reached harvest maturity', 'Harvest potato when the crop has reached maturity and the foliage has naturally senesced or according to the recommended production schedule. Avoid unnecessary injury to tubers during digging. Dry and grade harvested tubers properly, remove damaged or diseased tubers and store healthy potatoes in a cool, dry and well-ventilated location.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(101, 'crop_advisory', 61, 'Maize: Before planting maize', 'Prepare a loose, fertile and well-drained seedbed before planting. On sloping land, follow suitable soil and water conservation practices to reduce erosion and retain soil moisture. Avoid fields where water stagnates.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(102, 'crop_advisory', 62, 'Maize: Selecting maize seed', 'Use clean, healthy and good-quality maize seed from a reliable source. Avoid damaged, discoloured or visibly diseased seed. Good quality seed supports uniform germination and healthy crop establishment.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(103, 'crop_advisory', 63, 'Maize: Before planting maize seed', 'Treat maize seed using an appropriate locally recommended seed treatment to reduce seed-borne and soil-borne disease risks. Biological seed treatments may be used where suitable and locally recommended.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(104, 'crop_advisory', 64, 'Maize: During maize planting', 'Sow maize at suitable depth and maintain adequate spacing between rows and plants. Proper spacing allows good sunlight penetration, air circulation and root development while reducing excessive competition between plants.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(105, 'crop_advisory', 65, 'Maize: Maize crop is exposed to dry soil or excessive rainfall', 'Maintain adequate soil moisture during germination, vegetative growth, flowering and grain formation. Avoid prolonged waterlogging and provide drainage during heavy rainfall. Protect soil moisture through suitable mulching and conservation practices where appropriate.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(106, 'crop_advisory', 66, 'Maize: Heavy weed growth appears in the maize field', 'Control weeds during the early growth stages of maize because weeds compete strongly for moisture, nutrients and sunlight. Carry out timely hand weeding or other locally suitable weed-management practices while avoiding damage to maize roots.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(107, 'crop_advisory', 67, 'Maize: Window-like leaf damage, ragged feeding or caterpillars observed inside the maize whorl', 'Inspect maize plants regularly, particularly the whorl, for fall armyworm damage. Collect and destroy larvae where practical and maintain field monitoring. If infestation becomes severe, use only locally approved management measures according to recommended directions.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(108, 'crop_advisory', 68, 'Maize: Dead hearts, stem tunnelling or broken maize plants observed', 'Inspect plants for stem-borer symptoms such as dead hearts, bore holes and frass. Remove severely affected plants where practical and maintain field sanitation. Follow locally recommended integrated pest-management practices when infestation is significant.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(109, 'crop_advisory', 69, 'Maize: Brown, grey or elongated lesions appear on maize leaves under humid conditions', 'Monitor maize leaves regularly for disease symptoms, especially during prolonged humid or wet weather. Maintain adequate plant spacing and field sanitation and remove severely affected plant material where appropriate. Use locally approved disease-management measures when necessary.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(110, 'crop_advisory', 70, 'Maize: Maize crop has reached harvest maturity', 'Harvest maize when the cobs and grains have reached appropriate maturity. Dry the harvested cobs or grain properly before storage, remove damaged or diseased material and protect stored grain from excess moisture, insects and rodents.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(111, 'crop_advisory', 71, 'Rice: Before raising rice nursery', 'Select a fertile, well-drained nursery area with reliable access to water. Prepare a fine seedbed and ensure excess water can be drained after heavy rainfall. Use healthy seed to establish a vigorous nursery.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(112, 'crop_advisory', 72, 'Rice: Selecting rice seed', 'Use clean, healthy and good-quality rice seed from a reliable source. Avoid seed that is damaged, discoloured or affected by visible disease symptoms. Good seed quality improves germination and uniform crop establishment.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(113, 'crop_advisory', 73, 'Rice: Before sowing rice seed', 'Treat rice seed using an appropriate locally recommended seed treatment to reduce seed-borne disease and improve crop establishment. Biological treatments may be used where suitable under local cultivation practices.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(114, 'crop_advisory', 74, 'Rice: Rice seedlings are ready for transplanting', 'Transplant healthy, vigorous seedlings into properly prepared soil. Maintain suitable spacing and avoid excessively deep planting. Timely transplanting and proper spacing support good tillering and reduce unnecessary competition between plants.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(115, 'crop_advisory', 75, 'Rice: Rice field has excessive standing water or insufficient moisture', 'Maintain appropriate soil moisture according to crop stage and local field conditions. Avoid unnecessary prolonged standing water and drain excess rainwater promptly, particularly in areas affected by heavy monsoon rainfall.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(116, 'crop_advisory', 76, 'Rice: Heavy weed growth appears in the rice field', 'Control weeds during the early crop-growth period because they compete with rice for nutrients, moisture and sunlight. Use timely hand weeding or other locally suitable weed-management practices while avoiding damage to rice seedlings.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(117, 'crop_advisory', 77, 'Rice: Dead hearts or white ears appear in rice plants', 'Inspect rice plants regularly for stem-borer symptoms such as dead hearts during vegetative growth and white ears near heading. Remove severely affected plant material where practical and follow locally recommended integrated pest-management practices when infestation becomes significant.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(118, 'crop_advisory', 78, 'Rice: Spindle-shaped brown or grey lesions appear on rice leaves', 'Monitor rice plants for blast symptoms, particularly during humid and cool conditions. Maintain proper field management and avoid excessive nitrogen application. Remove severely affected material where practical and use locally approved disease-management measures when necessary.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(119, 'crop_advisory', 79, 'Rice: Rice plants show yellowing, wilting or hopper burn near the base', 'Inspect the lower portions of rice plants for planthoppers, particularly where the crop canopy is dense. Avoid unnecessary insecticide use that can destroy beneficial insects. Maintain balanced crop nutrition and follow locally recommended integrated pest-management measures if infestation is confirmed.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(120, 'crop_advisory', 80, 'Rice: Rice crop has reached harvest maturity', 'Harvest rice when grains have reached appropriate maturity and most panicles have changed colour. Avoid unnecessary delay after maturity. Dry harvested grain properly before storage and remove damaged, diseased or contaminated grain to maintain quality.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(121, 'crop_advisory', 81, 'Orange: Before establishing an orange orchard', 'Select a well-drained site with good sunlight and adequate air circulation. Avoid poorly drained locations where water stagnates. On sloping land, maintain suitable soil and water conservation measures to reduce erosion while allowing excess rainwater to drain safely.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(122, 'crop_advisory', 82, 'Orange: Selecting orange planting material', 'Use healthy, vigorous and disease-free grafted or nursery plants from a reliable source. Avoid plants showing yellowing, root damage, abnormal growth or visible pest and disease symptoms. Healthy planting material is essential for establishing a productive orchard.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(123, 'crop_advisory', 83, 'Orange: During orange orchard planting', 'Plant healthy orange trees in properly prepared pits with adequate spacing for the selected variety and local growing conditions. Maintain sufficient space for sunlight penetration, air circulation, root development and future orchard operations.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(124, 'crop_advisory', 84, 'Orange: Orange trees experience dry soil or excessive rainfall', 'Maintain adequate soil moisture, particularly during flowering, fruit development and prolonged dry periods. Use suitable organic mulch around the tree basin while keeping mulch away from direct contact with the trunk. Ensure excess monsoon rain drains away quickly.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(125, 'crop_advisory', 85, 'Orange: Orange trees show weak growth or poor fruit development', 'Maintain soil fertility through well-decomposed organic manure or compost and balanced nutrient management based on soil and plant requirements. Avoid excessive fertilizer application. Regular addition of organic matter can improve soil structure and moisture retention.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(126, 'crop_advisory', 86, 'Orange: Young orange shoots show curling, distortion or clusters of small sap-sucking insects', 'Inspect new flushes regularly for citrus psylla and other sap-sucking pests. Remove badly affected shoots where practical and encourage beneficial insects. If infestation becomes significant, use only locally approved pest-management measures according to recommended directions.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(127, 'crop_advisory', 87, 'Orange: Silvery winding mines or distorted young leaves appear on new orange flush', 'Monitor young leaves during periods of active flushing for citrus leaf miner damage. Avoid unnecessary insecticide applications that may harm beneficial organisms. Maintain healthy new growth and follow locally recommended integrated pest-management practices when infestation is severe.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(128, 'crop_advisory', 88, 'Orange: Raised brown lesions or abnormal spots appear on orange leaves, shoots or fruits', 'Inspect the orchard regularly for citrus canker and other leaf diseases, particularly during humid and rainy conditions. Remove severely affected plant material, maintain orchard sanitation and avoid unnecessary injury to trees. Use locally approved disease-management measures when required.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(129, 'crop_advisory', 89, 'Orange: Premature fruit drop or diseased fruits are observed', 'Inspect trees regularly during fruit development and remove fallen, damaged or diseased fruits from the orchard. Maintain balanced moisture and nutrition and avoid waterlogging. Investigate persistent fruit drop for pest, disease, nutrient or environmental causes before applying corrective measures.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(130, 'crop_advisory', 90, 'Orange: Orange fruits have reached appropriate maturity', 'Harvest mature fruits carefully without damaging the rind, branches or fruiting shoots. Avoid pulling fruits forcefully from the tree. Sort harvested fruits and remove damaged or diseased produce before packing, transport or storage.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(131, 'crop_advisory', 91, 'Cabbage: Before raising cabbage nursery', 'Prepare a fertile, loose and well-drained nursery bed. Choose a site with good sunlight and avoid areas where water stagnates. Use clean soil and healthy planting material to establish vigorous seedlings.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(132, 'crop_advisory', 92, 'Cabbage: Selecting cabbage seed', 'Use clean, healthy and good-quality cabbage seed from a reliable source. Avoid damaged, discoloured or visibly diseased seed. Healthy seed supports uniform germination and reduces the risk of seed-borne problems.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(133, 'crop_advisory', 93, 'Cabbage: Cabbage seedlings are developing in the nursery', 'Maintain adequate moisture without waterlogging and provide sufficient sunlight and ventilation. Remove weak or diseased seedlings and avoid excessive crowding. Harden healthy seedlings gradually before transplanting them to the main field.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(134, 'crop_advisory', 94, 'Cabbage: Cabbage seedlings are ready for transplanting', 'Transplant healthy, vigorous seedlings into well-prepared soil at suitable spacing for the selected variety. Avoid excessively deep planting and provide adequate space for head development and air circulation.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(135, 'crop_advisory', 95, 'Cabbage: Cabbage crop experiences dry soil or excessive rainfall', 'Maintain uniform soil moisture during vegetative growth and head formation. Avoid prolonged waterlogging and drain excess rainwater promptly. Apply well-decomposed organic manure or compost and maintain balanced nutrition according to soil and crop requirements.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(136, 'crop_advisory', 96, 'Cabbage: Heavy weed growth appears around cabbage plants', 'Keep the cabbage field free from excessive weeds, particularly during early crop growth. Carry out timely hand weeding or other locally suitable weed-management practices while avoiding damage to cabbage roots.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(137, 'crop_advisory', 97, 'Cabbage: Cabbage leaves show holes, windowing or caterpillars are observed', 'Inspect leaves regularly for diamondback moth, cabbage caterpillars and other defoliating pests. Collect and destroy caterpillars or heavily infested leaves where practical and encourage natural enemies. Use locally approved pest-management measures only when infestation becomes significant.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(138, 'crop_advisory', 98, 'Cabbage: Clusters of small insects appear on young cabbage leaves or growing points', 'Monitor cabbage plants regularly for aphids, particularly on tender leaves and growing points. Remove heavily infested plant parts where practical and conserve beneficial insects. If infestation becomes severe, follow locally recommended integrated pest-management practices.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(139, 'crop_advisory', 99, 'Cabbage: Yellowing, V-shaped leaf lesions or dark veins appear on cabbage leaves', 'Inspect cabbage plants for symptoms of black rot and other bacterial or fungal diseases, particularly under warm and humid conditions. Remove severely affected plants, maintain field sanitation and avoid overhead irrigation where possible. Use disease-free seed and locally approved disease-management measures.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(140, 'crop_advisory', 100, 'Cabbage: Cabbage heads have reached harvest maturity', 'Harvest cabbage when heads are firm and have reached the desired market size. Cut heads carefully with a clean tool while retaining suitable outer leaves for protection. Remove damaged or diseased heads and keep harvested produce shaded and cool to reduce quality loss.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(141, 'crop_advisory', 101, 'Cauliflower: Before raising cauliflower nursery', 'Prepare a fertile, loose and well-drained nursery bed in a location with good sunlight. Avoid areas where water stagnates. Use clean soil and healthy seed to establish vigorous seedlings.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(142, 'crop_advisory', 102, 'Cauliflower: Selecting cauliflower seed', 'Use clean, healthy and good-quality cauliflower seed from a reliable source. Avoid damaged, discoloured or visibly diseased seed. Good-quality seed supports uniform germination and healthy crop establishment.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(143, 'crop_advisory', 103, 'Cauliflower: Cauliflower seedlings are developing in the nursery', 'Maintain adequate moisture without waterlogging and provide good sunlight and ventilation. Remove weak or diseased seedlings and avoid excessive crowding. Harden healthy seedlings before transplanting them to the main field.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(144, 'crop_advisory', 104, 'Cauliflower: Cauliflower seedlings are ready for transplanting', 'Transplant healthy, vigorous seedlings into well-prepared soil at spacing suitable for the variety. Avoid excessively deep planting and provide adequate space for curd development and air circulation.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(145, 'crop_advisory', 105, 'Cauliflower: Cauliflower crop experiences dry soil or excessive rainfall', 'Maintain uniform soil moisture during vegetative growth and curd formation. Avoid prolonged waterlogging and drain excess rainwater promptly. Use well-decomposed organic manure or compost and maintain balanced nutrition according to soil and crop requirements.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(146, 'crop_advisory', 106, 'Cauliflower: Heavy weed growth appears around cauliflower plants', 'Keep the cauliflower field free from excessive weeds, particularly during early crop growth. Carry out timely hand weeding or other locally suitable practices while avoiding damage to shallow cauliflower roots.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(147, 'crop_advisory', 107, 'Cauliflower: Cauliflower leaves show holes, windowing or caterpillars are observed', 'Inspect leaves regularly for diamondback moth, cabbage caterpillars and other defoliating pests. Collect and destroy caterpillars or heavily affected plant parts where practical and conserve natural enemies. Use locally approved pest-management measures only when infestation becomes significant.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(148, 'crop_advisory', 108, 'Cauliflower: Clusters of small insects appear on young cauliflower leaves or growing points', 'Monitor cauliflower plants regularly for aphids, particularly on tender leaves and growing points. Remove heavily infested plant parts where practical and encourage beneficial insects. Follow locally recommended integrated pest-management measures if infestation becomes severe.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(149, 'crop_advisory', 109, 'Cauliflower: Yellow or pale patches and fungal growth appear on cauliflower leaves during cool and humid weather', 'Monitor the crop for downy mildew and other leaf diseases, especially during cool, humid and wet conditions. Maintain adequate spacing and field sanitation, avoid prolonged leaf wetness and remove severely affected plant material where appropriate. Use locally approved disease-management measures when necessary.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(150, 'crop_advisory', 110, 'Cauliflower: Cauliflower curd has reached harvest maturity', 'Harvest cauliflower when the curd is firm, compact and has reached the appropriate market size. Avoid delaying harvest because curds may become loose or discoloured. Protect harvested curds from direct sunlight and handle them carefully to maintain freshness and quality.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(151, 'crop_advisory', 111, 'Tomato: Before raising tomato nursery', 'Prepare a fertile, loose and well-drained nursery bed in a location receiving adequate sunlight. Protect the nursery from excessive rainfall and waterlogging. Use clean growing material and healthy seed to produce vigorous seedlings.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(152, 'crop_advisory', 112, 'Tomato: Selecting tomato seed', 'Use clean, healthy and good-quality tomato seed from a reliable source. Prefer varieties suited to the local climate and production conditions. Avoid damaged, discoloured or visibly diseased seed.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(153, 'crop_advisory', 113, 'Tomato: Tomato seedlings are developing in the nursery', 'Maintain adequate moisture without waterlogging and provide good ventilation and sunlight. Avoid excessive crowding and remove weak or diseased seedlings. Harden healthy seedlings before transplanting them into the main field.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(154, 'crop_advisory', 114, 'Tomato: Tomato seedlings are ready for transplanting', 'Transplant healthy, vigorous seedlings into well-prepared, well-drained soil. Maintain spacing appropriate for the variety and provide sufficient room for air circulation and plant growth. Avoid planting in areas prone to water stagnation.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(155, 'crop_advisory', 115, 'Tomato: Tomato crop experiences dry soil or excessive rainfall', 'Maintain uniform soil moisture during vegetative growth, flowering and fruit development. Avoid irregular irrigation and prolonged waterlogging. Apply well-decomposed organic manure or compost and maintain balanced nutrition according to soil and crop requirements.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(156, 'crop_advisory', 116, 'Tomato: Heavy weed growth or diseased plant debris is present in the tomato field', 'Control weeds regularly and remove diseased leaves, fruits and plant debris from the field. Maintain good sanitation around tomato plants to reduce pest and disease pressure. Avoid damaging plant stems and roots during weeding.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(157, 'crop_advisory', 117, 'Tomato: Small holes, feeding damage or caterpillars are observed on tomato fruits', 'Inspect tomato plants regularly for fruit borer damage, particularly during flowering and fruit development. Remove and destroy affected fruits and visible caterpillars where practical. Encourage natural enemies and use locally approved pest-management measures when infestation becomes significant.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(158, 'crop_advisory', 118, 'Tomato: Clusters of small insects are observed on young tomato leaves or shoots', 'Monitor young shoots and the underside of leaves for aphids, whiteflies and other sap-sucking pests. Remove heavily infested plant parts where practical and conserve beneficial insects. If infestation becomes severe, follow locally recommended integrated pest-management practices.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(159, 'crop_advisory', 119, 'Tomato: Dark water-soaked lesions or rapid leaf blighting appear during cool and humid weather', 'Inspect tomato plants frequently during cool, humid and wet conditions for late blight and other fungal diseases. Remove severely affected plant material, improve air circulation and avoid prolonged leaf wetness. Use locally approved disease-management measures when required.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23'),
-(160, 'crop_advisory', 120, 'Tomato: Tomato fruits have reached the appropriate maturity stage', 'Harvest tomato fruits at the maturity stage required for the intended market and transport distance. Pick fruits carefully without damaging the plants. Remove cracked, bruised or diseased fruits and keep harvested produce shaded and well ventilated to reduce quality loss.', 'Agriculture Department; ICAR agricultural advisories', 'unchecked', NULL, '2026-12-27 16:05:23');
+INSERT INTO roles (slug, label, allow_self_register, is_system) VALUES
+('admin', 'Administrator', FALSE, TRUE),
+('business', 'Business / MSME', TRUE, TRUE),
+('consumer', 'Consumer', TRUE, TRUE),
+('producer', 'Producer', TRUE, TRUE) ON CONFLICT DO NOTHING;
 
-SELECT setval(pg_get_serial_sequence('vector_embeddings', 'id'), (SELECT max(id) FROM vector_embeddings));
+INSERT INTO role_permissions (id, role_slug, resource, can_view, can_create, can_edit, can_delete, scope) VALUES
+(1, 'producer', 'profiles', TRUE, TRUE, TRUE, FALSE, 'own'),
+(2, 'producer', 'listings', TRUE, TRUE, TRUE, TRUE, 'own'),
+(3, 'producer', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
+(4, 'producer', 'offers', TRUE, TRUE, TRUE, TRUE, 'own'),
+(5, 'producer', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
+(6, 'producer', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
+(7, 'producer', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
+(8, 'producer', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
+(9, 'producer', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
+(10, 'producer', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
+(11, 'producer', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
+(12, 'business', 'profiles', TRUE, TRUE, TRUE, FALSE, 'own'),
+(13, 'business', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
+(14, 'business', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
+(15, 'business', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
+(16, 'business', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
+(17, 'business', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
+(18, 'business', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
+(19, 'business', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
+(20, 'business', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
+(21, 'business', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
+(22, 'business', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all'),
+(23, 'consumer', 'profiles', TRUE, FALSE, FALSE, FALSE, 'all'),
+(24, 'consumer', 'listings', TRUE, FALSE, FALSE, FALSE, 'all'),
+(25, 'consumer', 'requirements', TRUE, TRUE, TRUE, TRUE, 'own'),
+(26, 'consumer', 'offers', TRUE, FALSE, FALSE, FALSE, 'own'),
+(27, 'consumer', 'deals', TRUE, TRUE, TRUE, FALSE, 'own'),
+(28, 'consumer', 'reviews', TRUE, TRUE, FALSE, FALSE, 'own'),
+(29, 'consumer', 'favourites', TRUE, TRUE, FALSE, TRUE, 'own'),
+(30, 'consumer', 'reports', FALSE, TRUE, FALSE, FALSE, 'own'),
+(31, 'consumer', 'prices', TRUE, FALSE, FALSE, FALSE, 'all'),
+(32, 'consumer', 'intelligence', TRUE, FALSE, FALSE, FALSE, 'all'),
+(33, 'consumer', 'assistant', TRUE, FALSE, FALSE, FALSE, 'all') ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('role_permissions', 'id'), (SELECT max(id) FROM role_permissions));
 
 COMMIT;

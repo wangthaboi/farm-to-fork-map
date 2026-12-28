@@ -55,16 +55,28 @@ async function resolveDistrict() {
 }
 
 /** The conversation. It lives as long as the site is open and is not stored anywhere. */
-export function useTalk() {
+export function useTalk(user) {
   const { t, lang } = useI18n()
   const { pathname, search } = useLocation()
   const [talk, setTalk] = useState([])
   const [busy, setBusy] = useState(false)
   const sessionRef = useRef(null)
-  const locationRef = useRef(null)
+  const locationRef = useRef(user?.location ?? null)
+  const userIdRef = useRef(user?.id ?? null)
   const declinedRef = useRef(false)
   const busyRef = useRef(false)
   const epochRef = useRef(0)
+
+  useEffect(() => {
+    const nextId = user?.id ?? null
+    if (nextId !== userIdRef.current) {
+      userIdRef.current = nextId
+      locationRef.current = user?.location ?? null
+      declinedRef.current = false
+    } else if (!locationRef.current && user?.location) {
+      locationRef.current = user.location
+    }
+  }, [user?.id, user?.location])
 
   const markLocationHandled = (pendingQuestion) => setTalk((all) => {
     const idx = all.findLastIndex((x) => (x.result?.needs_location || x.result?.why === 'location') && !x.locationHandled && (!pendingQuestion || x.question === pendingQuestion))
@@ -131,8 +143,9 @@ export function useTalk() {
     const place = (rawPlace || '').trim().slice(0, 120)
     if (!place || busyRef.current) return
     locationRef.current = place
+    declinedRef.current = false
     markLocationHandled(pendingQuestion)
-    await send(pendingQuestion, { location: place, silent: true })
+    await send(pendingQuestion, { location: place, locationDeclined: false, silent: true })
   }
 
   const shareLocation = async (pendingQuestion) => {
@@ -144,8 +157,9 @@ export function useTalk() {
     if (epoch !== epochRef.current) return
     if (outcome.status === 'ok') {
       locationRef.current = outcome.place
+      declinedRef.current = false
       markLocationHandled(pendingQuestion)
-      await send(pendingQuestion, { location: outcome.place, silent: true })
+      await send(pendingQuestion, { location: outcome.place, locationDeclined: false, silent: true })
     } else if (outcome.status === 'denied') {
       await declineLocation(pendingQuestion, { fromShare: true })
     } else {
@@ -159,7 +173,7 @@ export function useTalk() {
     epochRef.current += 1
     busyRef.current = false
     sessionRef.current = null
-    locationRef.current = null
+    locationRef.current = user?.location ?? null
     declinedRef.current = false
     setBusy(false)
     setTalk([])

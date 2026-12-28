@@ -3,6 +3,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 # Set before the app is imported: tests never touch the real database, uploads or keys.
 _folder = tempfile.mkdtemp(prefix="f2f-test-")
@@ -13,13 +14,14 @@ os.environ |= {
     "DATABASE_URL": re.sub(r"/[^/?]*(\?|$)", rf"/{NAME}\1", SERVER, count=1) if SERVER else f"sqlite:///{_folder}/test.db".replace("\\", "/"), "UPLOAD_DIR": f"{_folder}/uploads", "CACHE_DIR": f"{_folder}/cache",
     "SITE_URL": "http://testserver", "ORS_API_KEY": "", "DATA_GOV_API_KEY": "", "SMTP_HOST": "", "OPENAI_API_KEY": "",
     "ASK_KISAN_API_URL": "", "ASK_KISAN_SERVICE_KEY": "",
+    "SUPABASE_URL": "", "SUPABASE_PUBLISHABLE_KEY": "", "RECAPTCHA_SECRET_KEY": "",
 }
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url
 
-from app import seed
+from app import seed, supabase_auth
 from app.auth import limiter
 from app.db import engine
 from app.jobs import hourly
@@ -56,6 +58,69 @@ def copy_database(source: Path, target: Path) -> None:
 
 
 @pytest.fixture(autouse=True)
+def fake_supabase_auth(monkeypatch):
+    """In-memory stand-in for Supabase Auth so tests stay fast and completely offline."""
+    users: dict[str, dict] = {
+        ADMIN[0]: {"id": "auth-admin-1", "email": ADMIN[0], "password": ADMIN[1], "app_metadata": {"role": "admin"}, "user_metadata": {"name": "Administrator"}},
+    }
+    tokens: dict[str, dict] = {}
+    refreshes: dict[str, str] = {}
+    recoveries: list[str] = []
+
+    def make_session(record: dict) -> dict:
+        at = f"at-{uuid4().hex}"
+        rt = f"rt-{uuid4().hex}"
+        claims = {
+            "sub": record["id"],
+            "email": record["email"],
+            "app_metadata": record.get("app_metadata", {}),
+            "user_metadata": record.get("user_metadata", {}),
+        }
+        tokens[at] = claims
+        refreshes[rt] = record["email"]
+        return {"access_token": at, "refresh_token": rt, "expires_in": 3600, "user": {"id": record["id"], "email": record["email"]}}
+
+    def sign_up(email: str, password: str, metadata: dict | None = None, redirect_to: str | None = None) -> dict:
+        email = email.strip().lower()
+        if email in users:
+            raise supabase_auth.AuthConflictError("An account with that email already exists")
+        record = {"id": f"auth-{uuid4().hex[:12]}", "email": email, "password": password, "app_metadata": {}, "user_metadata": metadata or {}}
+        users[email] = record
+        return make_session(record)
+
+    def sign_in(email: str, password: str) -> dict:
+        record = users.get(email.strip().lower())
+        if not record or record["password"] != password:
+            raise supabase_auth.AuthInvalidError("Wrong email or password")
+        return make_session(record)
+
+    def refresh(refresh_token: str) -> dict:
+        email = refreshes.get(refresh_token)
+        if not email or email not in users:
+            raise supabase_auth.AuthInvalidError("Please sign in")
+        return make_session(users[email])
+
+    def sign_out(access_token: str) -> None:
+        tokens.pop(access_token, None)
+
+    def recover_password(email: str, redirect_to: str | None = None) -> None:
+        recoveries.append(email.strip().lower())
+
+    def verify_jwt(token: str) -> dict:
+        if token not in tokens:
+            raise supabase_auth.AuthInvalidError("Invalid or expired authentication token")
+        return tokens[token]
+
+    monkeypatch.setattr(supabase_auth, "sign_up", sign_up)
+    monkeypatch.setattr(supabase_auth, "sign_in", sign_in)
+    monkeypatch.setattr(supabase_auth, "refresh", refresh)
+    monkeypatch.setattr(supabase_auth, "sign_out", sign_out)
+    monkeypatch.setattr(supabase_auth, "recover_password", recover_password)
+    monkeypatch.setattr(supabase_auth, "verify_jwt", verify_jwt)
+    return {"users": users, "tokens": tokens, "refreshes": refreshes, "recoveries": recoveries, "make_session": make_session}
+
+
+@pytest.fixture(autouse=True)
 def fresh(monkeypatch):
     limiter.enabled = False
     monkeypatch.setattr(hourly, "start", lambda stop: None)
@@ -64,7 +129,7 @@ def fresh(monkeypatch):
     engine.dispose()
     if not done.exists():
         seed.prepare_database()
-        seed.create_admin(*ADMIN)
+        seed.create_admin(ADMIN[0], auth_user_id="auth-admin-1")
         engine.dispose()
         copy_database(test, ready)
         done.touch()
@@ -94,7 +159,7 @@ def join():
     def make(role, email=None):
         client = TestClient(app)
         reply = client.post("/api/register", json={
-            "email": email or f"{role}@example.com", "password": "long-password", "name": f"{role} person",
+            "email": email or f"{role}@example.com", "password": "Long-Password1!", "name": f"{role} person",
             "role": role, "phone": "9800000000"})
         assert reply.status_code == 201, reply.text
         client.user_id = reply.json()["id"]

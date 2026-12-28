@@ -1,8 +1,9 @@
 // The team's area. English only: it is not part of the public website.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Notes } from '../admin/Notes'
+import { AssistantAdmin } from '../admin/Notes'
 import { Opportunities, Production, Reports } from '../admin/Reports'
+import { RolesAccess } from '../admin/RolesAccess'
 import { Activity, Crops, DealTalk, Market, Queue, VerifyProfile } from '../admin/Work'
 import { api, explain } from '../api'
 import ProfileForm from '../components/ProfileForm'
@@ -12,7 +13,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import SmallMap from '../map/SmallMap'
 import { DEAL_STATUS, LEVELS, MODES, ROLES, STOPS, TYPES, UNITS, asOptions } from '../options'
-import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, useAction, useForm, useLoad, useUnsaved } from '../ui'
+import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, SignOutButton, useAction, useForm, useLoad, useUnsaved } from '../ui'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const STATUS = { draft: { label: 'Draft (hidden)' }, published: { label: 'Published' } }
@@ -312,16 +313,19 @@ function Deals() {
 
 function People() {
   const { data, error, reload } = useLoad(() => api('/admin/users'))
-  const { run, busy, error: failed } = useAction()
-  const [password, setPassword] = useState(null)
+  const { run, busy, error: failed, done } = useAction()
   if (!data) return <Notice error={error} />
   return (
     <div className="card space-y-3 overflow-x-auto">
-      <Notice error={failed} />
-      {password && <p className="rounded-xl bg-note/40 p-3 text-sm">New password for {password.name}, shown once: <code>{password.value}</code></p>}
+      <Notice error={failed} done={done} />
       <table className="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{data.map((u) => <tr key={u.id} className={u.active ? '' : 'opacity-60'}><td>{u.name}{u.organisation && <span className="muted block">{u.organisation}</span>}</td><td>{u.email}</td><td>{show(u.phone)}</td><td>{ROLES[u.role].label}{!u.active && ' (switched off)'}</td>
-          <td className="whitespace-nowrap">{u.role !== 'admin' && <><button type="button" className="link mr-3" disabled={busy} onClick={() => window.confirm(`Reset the password for ${u.name}?`) && run(async () => setPassword({ name: u.name, value: (await api(`/admin/users/${u.id}/password`, { method: 'POST' })).password }))}>Reset password</button>
+        <tbody>{data.map((u) => <tr key={u.id} className={u.active ? '' : 'opacity-60'}><td>{u.name}{u.organisation && <span className="muted block">{u.organisation}</span>}</td><td>{u.email}</td><td>{show(u.phone)}</td>
+          <td>{u.role === 'admin' ? `${ROLES.admin.label}${!u.active ? ' (switched off)' : ''}` : (
+            <select className="input !py-1" aria-label={`Role for ${u.name}`} value={u.role} disabled={busy} onChange={(e) => run(async () => { await api(`/admin/users/${u.id}`, { method: 'PUT', body: { role: e.target.value } }); reload() }, `Updated role for ${u.name}`)}>
+              {Object.entries(ROLES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          )}</td>
+          <td className="whitespace-nowrap">{u.role !== 'admin' && <><button type="button" className="link mr-3" disabled={busy} onClick={() => window.confirm(`Send a password reset email to ${u.name}?`) && run(() => api(`/admin/users/${u.id}/password`, { method: 'POST' }), `Password reset email sent to ${u.email}`)}>Send reset email</button>
             <button type="button" className="link" disabled={busy} onClick={() => run(async () => { await api(`/admin/users/${u.id}`, { method: 'PUT', body: { active: !u.active } }); reload() })}>{u.active ? 'Switch off' : 'Switch on'}</button></>}</td></tr>)}</tbody></table>
     </div>
   )
@@ -385,16 +389,19 @@ function Connections() {
   )
 }
 
-const TABS = { 'Work queue': Queue, Profiles, Marketplace: Market, Deals, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: () => <Opportunities Records={Records} />, Crops, 'Soil tests': Soil, Assistant: Notes, Reports, People, Activity, Settings: Connections }
+const TABS = { 'Work queue': Queue, Profiles, Marketplace: Market, Deals, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: () => <Opportunities Records={Records} />, Crops, 'Soil tests': Soil, Assistant: AssistantAdmin, Reports, People, 'Roles & access': RolesAccess, Activity, Settings: Connections }
 
-export default function AdminPage() {
+export default function AdminPage({ onUser }) {
   const [{ tab, first, turn }, setTab] = useState(() => ({ tab: window.location.hash === '#Settings' ? 'Settings' : 'Work queue', turn: 0 }))
   const Tab = TABS[tab]
   // Pressing the open section again loads it afresh.
   const go = (name, id) => mayLeave() && setTab({ tab: name, first: id, turn: turn + 1 })
   return (
     <div className="page" lang="en">
-      <h1>Admin</h1>
+      <div className="flex flex-wrap items-center gap-4">
+        <h1 className="mr-auto">Admin</h1>
+        <SignOutButton onUser={onUser} />
+      </div>
       <nav aria-label="Admin sections" className="flex flex-wrap gap-x-1 gap-y-2">
         {Object.keys(TABS).map((name) => <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} className={`tab ${tab === name ? 'on' : ''}`} onClick={() => go(name)}>{name}</button>)}
       </nav>

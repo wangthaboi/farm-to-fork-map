@@ -54,7 +54,8 @@ def records_sql(connection) -> str:
         if not rows:
             continue
         lines = ",\n".join(f"({', '.join(map(literal, row))})" for row in rows)
-        parts.append(f"INSERT INTO {table.name} ({', '.join(table.columns.keys())}) VALUES\n{lines};")
+        conflict = " ON CONFLICT DO NOTHING" if table.name in ("roles", "role_permissions") else ""
+        parts.append(f"INSERT INTO {table.name} ({', '.join(table.columns.keys())}) VALUES\n{lines}{conflict};")
         number = table.autoincrement_column
         if number is not None:
             # The numbers above were given by hand, so the counter has to continue after them.

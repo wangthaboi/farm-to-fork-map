@@ -16,27 +16,41 @@ def today() -> date:
     return (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date()
 
 
+class Role(Base):
+    __tablename__ = "roles"
+    slug: Mapped[str] = mapped_column(String(20), primary_key=True)
+    label: Mapped[str] = mapped_column(String(60))
+    allow_self_register: Mapped[bool] = mapped_column(default=False)
+    is_system: Mapped[bool] = mapped_column(default=True)
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+    __table_args__ = (UniqueConstraint("role_slug", "resource"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    role_slug: Mapped[str] = mapped_column(ForeignKey("roles.slug", ondelete="CASCADE"), index=True)
+    resource: Mapped[str] = mapped_column(String(40))
+    can_view: Mapped[bool] = mapped_column(default=False)
+    can_create: Mapped[bool] = mapped_column(default=False)
+    can_edit: Mapped[bool] = mapped_column(default=False)
+    can_delete: Mapped[bool] = mapped_column(default=False)
+    scope: Mapped[str] = mapped_column(String(10), default="none")
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
+    auth_user_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(190), unique=True)
     name: Mapped[str] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(20))
+    role: Mapped[str] = mapped_column(ForeignKey("roles.slug"))
     organisation: Mapped[str | None] = mapped_column(String(160))
     phone: Mapped[str | None] = mapped_column(String(20))
-    password_hash: Mapped[str] = mapped_column(String(255))
     email_alerts: Mapped[bool] = mapped_column(default=True)
     sms_alerts: Mapped[bool] = mapped_column(default=False)
     active: Mapped[bool] = mapped_column(default=True)
+    location: Mapped[str | None] = mapped_column(String(120))
     created_at: Mapped[datetime] = mapped_column(default=now)
-
-
-class LoginSession(Base):
-    __tablename__ = "login_sessions"
-    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    expires_at: Mapped[datetime]
-    user: Mapped[User] = relationship()
 
 
 class District(Base):
@@ -542,6 +556,23 @@ class Knowledge(Base):
     # Empty until the assistant next needs it, and emptied again when the text changes.
     vector: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class AssistantUsage(Base):
+    """Privacy-safe chatbot usage tracking: hashed visitor cookie or user ID, plus optional district/state."""
+
+    __tablename__ = "assistant_usage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    visitor_key: Mapped[str] = mapped_column(String(64), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    user_role: Mapped[str] = mapped_column(String(20), default="visitor")
+    session_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    location: Mapped[str | None] = mapped_column(String(120))
+    location_declined: Mapped[bool] = mapped_column(default=False)
+    language: Mapped[str] = mapped_column(String(16), default="en")
+    mode: Mapped[str] = mapped_column(String(20), default="off")
+    created_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    user: Mapped[User | None] = relationship()
 
 
 class Setting(Base):

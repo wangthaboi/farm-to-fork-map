@@ -4,6 +4,7 @@ Public responses use the *Out classes only. Private fields (contacts, licence nu
 live on the *In and Admin* classes, so they cannot reach a public response by accident.
 """
 
+import re
 from datetime import date, datetime
 from typing import Annotated, Literal
 
@@ -634,25 +635,71 @@ class AdminOpportunityOut(OpportunityOut):
 # --- Accounts ---------------------------------------------------------------------------------------
 
 
+def check_password_strength(value: str) -> str:
+    """Require 8+ chars with uppercase, lowercase, number, and special character."""
+    if len(value) < 8 or len(value) > 128:
+        raise ValueError("Password must be 8 to 128 characters long")
+    if not re.search(r"[A-Z]", value):
+        raise ValueError("Password must include at least one uppercase letter")
+    if not re.search(r"[a-z]", value):
+        raise ValueError("Password must include at least one lowercase letter")
+    if not re.search(r"\d", value):
+        raise ValueError("Password must include at least one number")
+    if not re.search(r"[^A-Za-z0-9\s]", value):
+        raise ValueError("Password must include at least one special character")
+    return value
+
+
+def required_phone(value: str | None) -> str:
+    if not value or not value.strip():
+        raise ValueError("Phone number is required")
+    return value.strip()
+
+
 # Kept exactly as typed: signing in compares every space.
-Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=10, max_length=128)]
+Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=8, max_length=128), AfterValidator(check_password_strength)]
+RequiredPhone = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=20, pattern=r"^[\d\s+\-()]{6,20}$"), AfterValidator(required_phone)]
 # Producers see these on an enquiry.
 PersonName = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(no_contacts)]
+NamePart = Annotated[str, Field(min_length=1, max_length=40), AfterValidator(no_contacts)]
+OptionalNamePart = Annotated[text(40), AfterValidator(no_contacts)]
 Organisation = Annotated[text(160), AfterValidator(no_contacts)]
 
 
 class RegisterIn(In):
     email: Annotated[str, Field(max_length=190), AfterValidator(email_address)]
     password: Password
-    name: PersonName
-    role: Literal["producer", "business", "consumer"]
+    confirm_password: str | None = Field(default=None, max_length=128)
+    first_name: NamePart | None = None
+    middle_name: OptionalNamePart = None
+    last_name: NamePart | None = None
+    name: PersonName | None = None
+    role: str = Field(min_length=1, max_length=20)
     organisation: Organisation
-    phone: Phone
+    phone: RequiredPhone
+    recaptcha_token: str | None = Field(default=None, max_length=4096)
+
+    @model_validator(mode="after")
+    def validate_registration(self):
+        if self.first_name is not None or self.last_name is not None:
+            if not self.first_name or not self.last_name:
+                raise ValueError("First name and last name are required")
+            parts = [self.first_name, self.middle_name, self.last_name]
+            self.name = " ".join(p.strip() for p in parts if p and p.strip())
+        elif not self.name:
+            raise ValueError("First name and last name are required")
+        if self.confirm_password is not None and self.confirm_password != self.password:
+            raise ValueError("Passwords do not match")
+        return self
 
 
 class LoginIn(BaseModel):
     email: str = Field(max_length=190)
     password: str = Field(max_length=128)
+
+
+class ForgotPasswordIn(BaseModel):
+    email: Annotated[str, Field(max_length=190), AfterValidator(email_address)]
 
 
 class MeUpdate(In):
@@ -661,11 +708,6 @@ class MeUpdate(In):
     phone: Phone
     email_alerts: bool
     sms_alerts: bool
-
-
-class PasswordChange(BaseModel):
-    current: str = Field(max_length=128)
-    new: Password
 
 
 class UserOut(Out):
@@ -678,6 +720,33 @@ class UserOut(Out):
     email_alerts: bool
     sms_alerts: bool
     active: bool
+    location: str | None = None
+
+
+class MeOut(UserOut):
+    permissions: dict[str, dict] = {}
+    verification_required: bool = False
+
+
+class RolePermissionIn(BaseModel):
+    resource: str = Field(min_length=1, max_length=40)
+    can_view: bool = False
+    can_create: bool = False
+    can_edit: bool = False
+    can_delete: bool = False
+    scope: Literal["none", "own", "all"] = "none"
+
+
+class RolePermissionOut(RolePermissionIn):
+    id: int
+
+
+class RoleOut(Out):
+    slug: str
+    label: str
+    allow_self_register: bool
+    is_system: bool
+    permissions: list[RolePermissionOut] = []
 
 
 class Position(In):

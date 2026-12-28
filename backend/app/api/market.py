@@ -12,6 +12,7 @@ from app.jobs.alerts import admins, notify
 from app.models import (
     CustomerReview, Deal, District, Favourite, Invite, Listing, Message, Offer, Profile, Report, Requirement, User,
 )
+from app.permissions import ensure_can
 from app.schemas import (
     CustomerReviewIn, FavouriteIn, ListingIn, MessageIn, OfferIn, OfferOut, OwnerListingOut, PhotoOut, ReportIn, RequirementIn, StockIn,
 )
@@ -80,7 +81,8 @@ def my_listings(db: Db, user: SignedIn):
 @limiter.limit("30/hour")
 def add_listing(request: Request, data: ListingIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
     team = user.role == "admin"
-    item = Listing(profile=find(db, Profile, data.profile_id) if team else own_profile(db, user, data.profile_id))
+    scope = "all" if team else ensure_can(db, user, "listings", "create")
+    item = Listing(profile=find(db, Profile, data.profile_id) if scope == "all" else own_profile(db, user, data.profile_id))
     apply_listing(db, item, data)
     item.status = "published" if team else "pending"
     db.add(item)
@@ -94,7 +96,8 @@ def add_listing(request: Request, data: ListingIn, db: Db, user: SignedIn, tasks
 @router.put("/listings/{listing_id}", response_model=OwnerListingOut)
 @limiter.limit("60/hour")
 def edit_listing(request: Request, listing_id: int, data: ListingIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
-    item = own_listing(db, user, listing_id)
+    scope = ensure_can(db, user, "listings", "edit")
+    item = find(db, Listing, listing_id) if scope == "all" else own_listing(db, user, listing_id)
     if data.profile_id != item.profile_id:
         raise HTTPException(422, "A listing stays with its producer")
     if user.role == "admin":
@@ -119,7 +122,8 @@ def edit_listing(request: Request, listing_id: int, data: ListingIn, db: Db, use
 @router.put("/listings/{listing_id}/stock", response_model=OwnerListingOut)
 def update_stock(listing_id: int, data: StockIn, db: Db, user: SignedIn):
     """How much is left changes often, so it goes live at once."""
-    item = own_listing(db, user, listing_id)
+    scope = ensure_can(db, user, "listings", "edit")
+    item = find(db, Listing, listing_id) if scope == "all" else own_listing(db, user, listing_id)
     changes = data.model_dump()
     if (item.min_order or 0) > data.quantity:
         item.min_order = None
@@ -134,7 +138,8 @@ def update_stock(listing_id: int, data: StockIn, db: Db, user: SignedIn):
 
 @router.delete("/listings/{listing_id}", status_code=204)
 def remove_listing(listing_id: int, db: Db, user: SignedIn):
-    item = own_listing(db, user, listing_id)
+    scope = ensure_can(db, user, "listings", "delete")
+    item = find(db, Listing, listing_id) if scope == "all" else own_listing(db, user, listing_id)
     photos = list(item.photos)
     db.delete(item)
     db.commit()
@@ -147,7 +152,8 @@ def remove_listing(listing_id: int, db: Db, user: SignedIn):
 async def add_listing_photo(
     request: Request, listing_id: int, db: Db, user: SignedIn, file: Annotated[UploadFile, File()], caption: Annotated[str | None, Form()] = None,
 ):
-    item = own_listing(db, user, listing_id)
+    scope = ensure_can(db, user, "listings", "edit")
+    item = find(db, Listing, listing_id) if scope == "all" else own_listing(db, user, listing_id)
     team = user.role == "admin"
     photo = await save_photo(item, file, caption, approved=team)
     photo.profile_id = item.profile_id
@@ -205,6 +211,7 @@ def my_requirements(db: Db, user: SignedIn):
 @router.post("/requirements", status_code=201)
 @limiter.limit("20/hour")
 def add_requirement(request: Request, data: RequirementIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
+    ensure_can(db, user, "requirements", "create")
     check_ref(db, District, data.district_id)
     invited = list(db.scalars(select(Profile).where(Profile.id.in_(data.invite), Profile.status == "published")))
     if len(invited) != len(set(data.invite)):
@@ -228,7 +235,9 @@ def own_requirement(db: Db, user: User, requirement_id: int) -> Requirement:
 
 @router.post("/requirements/{requirement_id}/close", status_code=204)
 def close_requirement(requirement_id: int, db: Db, user: SignedIn):
-    own_requirement(db, user, requirement_id).status = "closed"
+    scope = ensure_can(db, user, "requirements", "edit")
+    item = find(db, Requirement, requirement_id) if scope == "all" else own_requirement(db, user, requirement_id)
+    item.status = "closed"
     db.commit()
 
 
@@ -259,6 +268,7 @@ def my_demand(db: Db, user: SignedIn):
 @router.post("/requirements/{requirement_id}/offers", status_code=201, response_model=OfferOut)
 @limiter.limit("30/hour")
 def make_offer(request: Request, requirement_id: int, data: OfferIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
+    ensure_can(db, user, "offers", "create")
     need = find(db, Requirement, requirement_id)
     profile = own_profile(db, user, data.profile_id)
     if need.status != "open" or (need.invited_only and profile.id not in [i.profile_id for i in need.invites]):
@@ -294,6 +304,7 @@ def shared_offer(db: Db, user: User, offer_id: int) -> Offer:
 @router.post("/offers/{offer_id}/accept", status_code=201)
 def accept_offer(offer_id: int, db: Db, user: SignedIn, tasks: BackgroundTasks):
     """Starts an order for the team to confirm. It is not a sale until it is delivered."""
+    ensure_can(db, user, "deals", "create")
     offer = shared_offer(db, user, offer_id)
     need = offer.requirement
     offer.status = "accepted"
@@ -349,6 +360,7 @@ def conversation(deal: Deal, side: str) -> list[dict]:
 
 @router.get("/deals/{deal_id}")
 def one_deal(deal_id: int, db: Db, user: SignedIn):
+    ensure_can(db, user, "deals", "view")
     deal, side = deal_side(db, user, deal_id)
     return deal_out(deal, side) | {
         "side": side, "messages": conversation(deal, side),
@@ -360,6 +372,7 @@ def one_deal(deal_id: int, db: Db, user: SignedIn):
 @router.post("/deals/{deal_id}/messages", status_code=201)
 @limiter.limit("60/hour")
 def send_message(request: Request, deal_id: int, data: MessageIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
+    ensure_can(db, user, "deals", "edit")
     deal, side = deal_side(db, user, deal_id)
     if deal.status == "cancelled":
         raise HTTPException(409, "This enquiry was cancelled")
@@ -371,6 +384,7 @@ def send_message(request: Request, deal_id: int, data: MessageIn, db: Db, user: 
 
 @router.post("/deals/{deal_id}/review", status_code=201)
 def review_deal(deal_id: int, data: CustomerReviewIn, db: Db, user: SignedIn, tasks: BackgroundTasks):
+    ensure_can(db, user, "reviews", "create")
     deal, side = deal_side(db, user, deal_id)
     if side != "buyer" or deal.status != "delivered":
         raise HTTPException(409, "You can review an order after it is delivered")
@@ -406,6 +420,7 @@ def favourites(db: Db, user: SignedIn):
 
 @router.put("/my/favourites", status_code=204)
 def save_favourite(data: FavouriteIn, db: Db, user: SignedIn):
+    ensure_can(db, user, "favourites", "create" if data.saved else "delete")
     find(db, Profile if data.profile_id else Listing, data.profile_id or data.listing_id)
     saved = db.scalars(select(Favourite).where(
         Favourite.user_id == user.id, Favourite.profile_id == data.profile_id, Favourite.listing_id == data.listing_id,

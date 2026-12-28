@@ -17,11 +17,11 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import OperationalError
 
-from app.auth import end_sessions, hash_password
 from app.config import BACKEND_DIR, FRONTEND_DIR, IS_DEMO
 from app.data_commodities import COMMODITIES
 from app.db import IS_SQLITE, SessionLocal, engine
 from app.models import Commodity, District, User
+from app.permissions import seed_roles_and_permissions
 from app.schemas import email_address
 
 MAPPING_NOW = {("West Bengal", "Darjeeling"), ("West Bengal", "Kalimpong")}
@@ -49,6 +49,8 @@ def update_tables() -> None:
 def prepare_database() -> None:
     update_tables()
     with SessionLocal() as db:
+        seed_roles_and_permissions(db)
+        db.commit()
         if not db.scalar(select(Commodity.id).limit(1)):
             for name, category, featured, hi, ne, bn, aliases in COMMODITIES:
                 db.add(Commodity(name=name, category=category, featured=featured, names={"hi": hi, "ne": ne, "bn": bn}, aliases=aliases))
@@ -69,20 +71,18 @@ def find_admin(db, email: str) -> User | None:
     return user
 
 
-def create_admin(email: str, password: str) -> bool:
-    """Make an administrator, or give an existing one a new password. True if the account is new."""
+def create_admin(email: str, auth_user_id: str | None = None, name: str = "Administrator") -> bool:
+    """Create or re-enable an administrator profile row linked to Supabase Auth. True if new."""
     email = email_address(email)
-    if not 10 <= len(password) <= 128:
-        raise ValueError("Use a password of 10 to 128 characters")
     with SessionLocal() as db:
+        seed_roles_and_permissions(db)
         user = find_admin(db, email)
         new = user is None
         if new:
-            user = User(email=email, name="Administrator", role="admin")
+            user = User(email=email, name=name, role="admin", auth_user_id=auth_user_id)
             db.add(user)
-        else:
-            end_sessions(db, user)
-        user.password_hash = hash_password(password)
+        elif auth_user_id:
+            user.auth_user_id = auth_user_id
         user.active = True
         db.commit()
     return new
@@ -176,23 +176,14 @@ def ask_admin(email: str | None) -> None:
         except ValueError as problem:
             print(f"  {problem}.")
             email = None
-    print(f"Choose a password of at least 10 characters. {'Each character shows as a star' if stars_work() else 'Nothing shows while you type'}.")
-    while True:
-        password = ask_password("New password: ")
-        if not 10 <= len(password) <= 128:
-            print(f"  That was {len(password)} characters. Use 10 to 128.")
-        elif ask_password("Same password again: ") != password:
-            print("  The two did not match. Please try again.")
-        else:
-            break
     while True:
         try:
-            new = create_admin(email, password)
+            new = create_admin(email)
             break
         except OperationalError:  # Its own text is long and holds the password's fingerprint.
             input("  The database is busy or did not answer, so nothing was changed yet. Press Enter to try again.")
-    print(f"\nDone. {'Administrator created' if new else 'New password saved'} for {email}.")
-    print("Sign in with it on the demonstration site, at /admin." if IS_DEMO else "Sign in with it on the site, at /admin.")
+    print(f"\nDone. {'Administrator created' if new else 'Administrator enabled'} for {email}.")
+    print("Create/invite this email in Supabase Auth with app_metadata {\"role\": \"admin\"}, then sign in at /admin.")
 
 
 if __name__ == "__main__":
