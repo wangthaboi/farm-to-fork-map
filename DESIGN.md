@@ -212,7 +212,7 @@ The same hills after sunset: forest night ground, pale words, light-green links.
 - **Words** #e8f1e4, **quiet words** #a8bfaf, **links** #a8de94. Buttons are light green (#a9e08f to #6fc27c) with near-black words.
 - **Large green areas** stay deep green with white words. The team and the assistant's header take it from `--band`; "How it works" keeps one fixed green in both versions.
 - **Caution, waiting for approval and error** keep their meaning on dark grounds: #57471a, #604c14 and #4a1c1c, with pale words.
-- **The map** gets evening colours from `map/style.js`, changed in place so that nothing loads again. The route stays #ef7a1a.
+- **The map** gets evening colours from `frontend/src/map/style.js`, changed in place so that nothing loads again. The route stays #ef7a1a.
 - **Cardamom, stems and tea leaves** use lighter reds, browns and greens, because their dark shades vanish at night.
 
 Never write a fixed colour in a page. Use the names, and both versions follow.
@@ -339,7 +339,7 @@ Rounded, calm and heavy enough for a thumb.
 - **Header:** White, full width. The current page is a New Leaf pill. Marketplace opens a small menu, closed by Escape.
 - **Phone menu:** Under 768px the header also has a three-line menu button, 2.75rem square, that lists every page plus Sign in or Dashboard. Under 360px the separate account icon is hidden, because the menu holds it.
 - **Phone bar:** Home, Market, Sell (or Request for buyers), Prices, Assistant. The middle action is a deep green circle.
-- **Logo:** The owner's own: hills in a speech bubble with a leaf, over the name AskKisan. `components/Logo.jsx` holds it as shapes traced from the owner's picture. 3.25rem high in the header, 5rem in the footer. Keep its layout and proportions. In the dark its deep green (#176337) becomes #cdebb5 and its light green (#65b746) becomes #74c552; the gold stays. The browser tab shows the bubble without the name.
+- **Logo:** The owner's own: hills in a speech bubble with a leaf, over the name AskKisan. `frontend/src/components/Logo.jsx` holds it as shapes traced from the owner's picture. 3.25rem high in the header, 5rem in the footer. Keep its layout and proportions. In the dark its deep green (#176337) becomes #cdebb5 and its light green (#65b746) becomes #74c552; the gold stays. The browser tab shows the bubble without the name.
 - **Light and dark:** A switch between the language and the account, with a sun or a moon on its knob. It is there on every screen size.
 - **Demonstration banner:** A yellow-to-amber strip under the header whenever demonstration data is on.
 
