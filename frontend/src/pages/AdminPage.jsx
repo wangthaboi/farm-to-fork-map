@@ -1,9 +1,12 @@
 // The team's area. English only: it is not part of the public website.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnalysisAdmin } from '../admin/Analysis'
+import { Clusters } from '../admin/Clusters'
 import { AssistantAdmin } from '../admin/Notes'
 import { Opportunities, Production, Reports } from '../admin/Reports'
 import { RolesAccess } from '../admin/RolesAccess'
+import { TransportAdmin } from '../admin/Transport'
 import { Activity, Crops, DealTalk, Market, Queue, VerifyProfile } from '../admin/Work'
 import { api, explain } from '../api'
 import ProfileForm from '../components/ProfileForm'
@@ -18,6 +21,10 @@ import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, SignOutButto
 const today = () => new Date().toLocaleDateString('en-CA')
 const STATUS = { draft: { label: 'Draft (hidden)' }, published: { label: 'Published' } }
 const show = (value) => (value == null || value === '' ? '–' : typeof value === 'object' ? JSON.stringify(value) : String(value))
+// A list of records in a profile, such as its products, in words. Numbers and readings the server adds are no change.
+const LISTS = ['products', 'herds', 'trees', 'facilities', 'other'], ADDED = ['id', 'used', 'used_on']
+const inWords = (item) => Object.entries(item).filter(([key, value]) => !ADDED.includes(key) && value != null && value !== '' && value !== false && !(Array.isArray(value) && !value.length)).map(([key, value]) => (value === true ? key : `${key.replaceAll('_', ' ')}: ${value}`)).join(', ')
+const lines = (key, list) => (list ?? []).map((item) => (key === 'other' ? `${item.label}: ${item.value}` : inWords(key === 'facilities' ? { ...item, unit: null } : item))).join('\n')
 
 // --- Profiles ---
 
@@ -29,17 +36,16 @@ function Review({ profile, onDone }) {
     await api(`/admin/profiles/${profile.id}/review`, { method: 'POST', body: { token: profile.review_token, approve, note } })
     onDone()
   })
-  const products = (list) => list.map(({ name, variety, unit, annual_quantity, productivity, sowing_months, harvest_months, cost_price, farm_gate_price }) => ({ name, variety, unit, annual_quantity, productivity, sowing_months, harvest_months, cost_price, farm_gate_price }))
   const changes = Object.entries(profile.submission ?? {}).map(([key, after]) => {
     const before = profile[key]
-    return key === 'products' ? [key, products(before), products(after)] : [key, before, after]
+    return LISTS.includes(key) ? [key, lines(key, before), lines(key, after)] : [key, before, after]
   }).filter(([, before, after]) => show(before) !== show(after))
   const newPhotos = profile.photos.filter((p) => !p.approved).length
   return (
     <section className="card space-y-3 border-2 border-sun">
       <h2>Waiting for your approval</h2>
       {changes.length > 0
-        ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Field</th><th>Now public</th><th>Requested</th></tr></thead><tbody>{changes.map(([key, before, after]) => <tr key={key}><td>{key.replaceAll('_', ' ')}</td><td className="break-words">{show(before)}</td><td className="break-words font-medium">{show(after)}</td></tr>)}</tbody></table></div>
+        ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Field</th><th>Now public</th><th>Requested</th></tr></thead><tbody>{changes.map(([key, before, after]) => <tr key={key}><td>{key.replaceAll('_', ' ')}</td><td className="whitespace-pre-line break-words">{show(before)}</td><td className="whitespace-pre-line break-words font-medium">{show(after)}</td></tr>)}</tbody></table></div>
         : <p className="text-sm">{profile.status === 'pending' ? 'This is a new profile. Check the details below.' : 'No text was changed.'}</p>}
       {newPhotos > 0 && <p className="text-sm">{newPhotos} new photo(s), shown at the bottom of this page.</p>}
       <Fields fields={[{ key: 'note', label: 'Note to the owner (needed if you do not approve)', type: 'textarea' }]} value={{ note }} onChange={(v) => setNote(v.note)} />
@@ -229,9 +235,10 @@ function RouteForm({ route, profiles, drivers, onDone }) {
   )
 }
 
-function RoutesTab() {
+/** first: a route filled in from a shared vehicle plan. */
+function RoutesTab({ first = null }) {
   const { data, error, reload } = useLoad(() => Promise.all([api('/admin/routes'), api('/admin/profiles'), api('/admin/drivers')]))
-  const [editing, setEditing] = useState(null)
+  const [editing, setEditing] = useState(first)
   const remove = useAction()
   if (!data) return <Notice error={error} />
   const [routes, profiles, drivers] = data
@@ -389,10 +396,10 @@ function Connections() {
   )
 }
 
-const TABS = { 'Work queue': Queue, Profiles, Marketplace: Market, Deals, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: () => <Opportunities Records={Records} />, Crops, 'Soil tests': Soil, Assistant: AssistantAdmin, Reports, People, 'Roles & access': RolesAccess, Activity, Settings: Connections }
+const TABS = { 'Work queue': Queue, Analysis: AnalysisAdmin, Profiles, Clusters, Marketplace: Market, Deals, Transport: TransportAdmin, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: ({ first }) => <Opportunities Records={Records} first={first} />, Crops, 'Soil tests': Soil, Assistant: AssistantAdmin, Reports, People, 'Roles & access': RolesAccess, Activity, Settings: Connections }
 
 export default function AdminPage({ onUser }) {
-  const [{ tab, first, turn }, setTab] = useState(() => ({ tab: window.location.hash === '#Settings' ? 'Settings' : 'Work queue', turn: 0 }))
+  const [{ tab, first, turn }, setTab] = useState(() => { const asked = decodeURIComponent(window.location.hash.slice(1)); return { tab: Object.hasOwn(TABS, asked) ? asked : 'Work queue', turn: 0 } }) // /admin#Analysis opens that part
   const Tab = TABS[tab]
   // Pressing the open section again loads it afresh.
   const go = (name, id) => mayLeave() && setTab({ tab: name, first: id, turn: turn + 1 })

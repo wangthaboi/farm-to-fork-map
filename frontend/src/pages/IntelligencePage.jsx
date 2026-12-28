@@ -7,11 +7,11 @@ import { Verified } from '../components/Market'
 import { Mark, PERIODS, PriceTag, Trend, Wanted } from '../components/Prices'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
-import { LEVELS, TYPES } from '../options'
+import { LEVELS, SECTORS, TYPES } from '../options'
 import { Loading, Notice, useLoad } from '../ui'
 
 const STAGES = {
-  grow: ['Farmers and groups', 'farmer'], gather: ['Village aggregator', 'aggregator'], collect: ['Collection centre', 'collection'], store: ['Cold storage', 'cold_storage'],
+  nursery: ['Tree nursery', 'nursery'], grow: ['Farmers and groups', 'farmer'], care: ['Veterinary centre', 'veterinary'], chill: ['Milk chilling', 'milk_chilling'], keep: ['Godown', 'godown'], gather: ['Village aggregator', 'aggregator'], collect: ['Collection centre', 'collection'], store: ['Cold storage', 'cold_storage'],
   process: ['Processor', 'processing'], wholesale: ['Wholesaler or mandi', 'wholesaler'], export: ['Exporter', 'exporter'], retail: ['Shop, hotel or canteen', 'retailer'],
 }
 
@@ -45,12 +45,17 @@ export default function IntelligencePage() {
         <h1>{t('Supply chains, crop by crop')}</h1>
         <p className="mt-3 max-w-2xl text-lg">{t('Who grows it, who moves and processes it, what the price does on the way, and where a link is missing.')}</p>
       </div>
-      <ul className="crops">
-        {crops.map((c) => (
-          <li key={c.id}><Link to={`/intelligence/${c.id}`}><Crop name={drawing(c.name)} /><span><b>{t(c.name)}</b>
-            <span className="muted block">{c.producers + c.businesses ? <>{t(c.producers === 1 ? '1 producer' : '{n} producers', { n: number(c.producers) })}{c.businesses > 0 && ` · ${t(c.businesses === 1 ? '1 business' : '{n} businesses', { n: number(c.businesses) })}`}</> : t('Nobody mapped yet')}</span></span></Link></li>
-        ))}
-      </ul>
+      {Object.entries(SECTORS).map(([key, sector]) => [key, sector, crops.filter((c) => c.category === key)]).filter(([, , list]) => list.length).map(([key, sector, list]) => (
+        <section key={key}>
+          <h2>{t(sector.label)}</h2>
+          <ul className="crops mt-3">
+            {list.map((c) => (
+              <li key={c.id}><Link to={`/intelligence/${c.id}`}><Crop name={drawing(c.name)} /><span><b>{t(c.name)}</b>
+                <span className="muted block">{c.producers + c.businesses ? <>{t(c.producers === 1 ? '1 producer' : '{n} producers', { n: number(c.producers) })}{c.businesses > 0 && ` · ${t(c.businesses === 1 ? '1 business' : '{n} businesses', { n: number(c.businesses) })}`}</> : t('Nobody mapped yet')}</span></span></Link></li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <section>
         <h2 className="text-3xl">{t('Opportunities')}</h2>
         <div className="mt-3">{chances.length ? <Honest /> : <p className="max-w-2xl">{t('Our team publishes gaps here once there are enough records to show one.')}</p>}</div>
@@ -171,6 +176,16 @@ export function CropPage() {
               </tbody>
             </table>
           </div>
+        </section>
+      )}
+
+      {page.clusters.length > 0 && (
+        <section>
+          <h2>{t('Clusters')}</h2>
+          <ul className="rows">{page.clusters.map((c) => (
+            <li key={c.id} className="!py-4"><Icon name="cluster" size={22} className="mt-0.5 text-forest" /><span className="min-w-0"><Link className="link" to={`/explore?cluster=${c.id}`}>{c.name}</Link>
+              <span className="block text-sm">{[c.district, t(c.members.length === 1 ? '1 member' : '{n} members', { n: number(c.members.length) }), ...c.yearly.map((y) => t('{amount} a year', { amount: quantity(y.quantity, y.unit) }))].join(' · ')}</span></span></li>
+          ))}</ul>
         </section>
       )}
 

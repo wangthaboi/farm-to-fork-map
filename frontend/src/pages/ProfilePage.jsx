@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { Facilities, Herds, Trees } from '../components/Facilities'
 import { Mark } from '../components/Prices'
 import { ListingCard, SaveButton, Stars, Verified, signInPath, useMine } from '../components/Market'
 import SupplyChain from '../components/SupplyChain'
@@ -155,6 +156,10 @@ export default function ProfilePage({ user }) {
               )}
             </section>
           )}
+
+          {[['Storage, processing and machines', Facilities, p.facilities], ['Animals', Herds, p.herds], ['Trees and agroforestry', Trees, p.trees]].map(([title, List, items]) => items.length > 0 && (
+            <section key={title} className="card"><h2>{t(title)}</h2><div className="mt-1"><List items={items} /></div></section>
+          ))}
 
           <section className="card space-y-6">
             <h2>{t('Supply chain')}</h2>

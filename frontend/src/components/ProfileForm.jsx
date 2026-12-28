@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n'
-import { TYPES, UNITS } from '../options'
+import { ANIMALS, FACILITIES, TYPES, UNITS } from '../options'
 import { districtFile, Fields, inDistrict, Notice, useAction, useForm, useLoad } from '../ui'
 import Photos from './Photos'
 import SmallMap from '../map/SmallMap'
@@ -41,20 +41,47 @@ const PRODUCT = [
   { key: 'farm_gate_price', label: 'Farm gate price (₹ per unit)', type: 'number' },
 ]
 
+const HERD = (herd) => [
+  { key: 'animal', label: 'Animal', type: 'select', options: ANIMALS, required: true },
+  { key: 'count', label: herd.animal === 'bees' ? 'Number of hives' : 'How many', type: 'number', required: true },
+  { key: 'breed', label: 'Breed' },
+  { key: 'vaccinated_on', label: 'Last vaccination', type: 'date' },
+  ...(ANIMALS[herd.animal]?.milk ? [{ key: 'in_milk', label: 'Giving milk now', type: 'number' }, { key: 'litres_a_day', label: 'Milk in all, litres a day', type: 'number' }] : []),
+]
+// A pig keeps no milk figures from when the row said cow.
+const herd = (row) => (ANIMALS[row.animal]?.milk ? row : { ...row, in_milk: null, litres_a_day: null })
+const TREE = [
+  { key: 'species', label: 'Tree or bamboo', required: true },
+  { key: 'crop_below', label: 'Crop grown underneath', hint: 'For example: large cardamom' },
+  { key: 'count', label: 'Number of trees', type: 'number', hint: 'Give the number, the area or both' },
+  { key: 'acres', label: 'Area in acres', type: 'number' },
+  { key: 'planted_year', label: 'Year planted', type: 'number' },
+  { key: 'harvest_from_year', label: 'First harvest year', type: 'number' },
+]
+const FACILITY = (facility) => [
+  { key: 'kind', label: 'What it is', type: 'select', options: FACILITIES, required: true },
+  { key: 'name', label: 'Name', required: true, hint: 'For example: Godown 1' },
+  { key: 'capacity', label: 'Capacity', type: 'number', hint: FACILITIES[facility.kind]?.measure },
+  { key: 'handles', label: 'What it takes', hint: 'For example: potato, ginger' },
+  { key: 'shared', label: 'Other farmers and groups may use it', type: 'checkbox', hint: 'Then visitors also see how full it is.' },
+]
+
 /** Used by producers and by the team. extra adds the team's own fields. */
 export default function ProfileForm({ profile, extra = [], onSave, onPhotos, saveLabel, saved = 'Saved' }) {
   const { t } = useI18n()
   const { run, busy, error, done } = useAction()
-  const [form, setForm, , setSaved] = useForm(() => ({ other: [], products: [], location_approximate: false, ...profile, ...profile?.submission }))
+  const [form, setForm, , setSaved] = useForm(() => ({ other: [], products: [], herds: [], trees: [], facilities: [], location_approximate: false, ...profile, ...profile?.submission }))
   const { data: districts } = useLoad(districtFile)
   const outside = form.district_id && !inDistrict(districts, form.district_id, form.lat, form.lng)
-  const list = (key, blank, label, fields) => (
+  const producer = TYPES[form.type]?.producer
+  /** fields: a list, or a function of the row when one answer changes the next questions. tidy: clears what no longer applies. */
+  const list = (key, blank, label, fields, about, tidy = (row) => row) => (
     <fieldset className="card space-y-4">
       <legend className="sr-only">{t(label)}</legend>
-      <h2>{t(label)}</h2>
+      <div><h2>{t(label)}</h2>{about && <p className="muted mt-1">{t(about)}</p>}</div>
       {form[key].map((item, i) => (
         <div key={i} className="space-y-3 border-b border-ink/10 pb-4">
-          <Fields within={key} fields={fields} value={item} onChange={(v) => setForm({ ...form, [key]: form[key].with(i, v) })} />
+          <Fields within={key} fields={typeof fields === 'function' ? fields(item) : fields} value={item} onChange={(v) => setForm({ ...form, [key]: form[key].with(i, tidy(v)) })} />
           <button type="button" className="link text-sm" onClick={() => setForm({ ...form, [key]: form[key].filter((_, n) => n !== i) })}>{t('Remove')}</button>
         </div>
       ))}
@@ -90,6 +117,9 @@ export default function ProfileForm({ profile, extra = [], onSave, onPhotos, sav
       </fieldset>
       <div className="card"><Fields fields={WORK} value={form} onChange={setForm} /></div>
       {list('products', { name: null, unit: 'kg', sowing_months: [], harvest_months: [] }, 'Produce', PRODUCT)}
+      {(producer || form.herds.length > 0) && list('herds', { animal: null, count: null }, 'Animals', HERD, 'Cows, goats, poultry, bees and any others you keep.', herd)}
+      {(producer || form.type === 'nursery' || form.trees.length > 0) && list('trees', { species: null }, 'Trees and agroforestry', TREE, 'Trees and bamboo you grow, alone or with a crop underneath.')}
+      {list('facilities', { kind: null, name: null, shared: false }, 'Storage, processing and machines', FACILITY, 'What you run yourself, such as a godown, a chilling tank, a dryer or a tractor for hire.')}
       {list('other', { label: null, value: null }, 'Other information', [{ key: 'label', label: 'Heading', required: true }, { key: 'value', label: 'Text', required: true }])}
       <div className="card space-y-3">
         <h2>{t('Private contact')}</h2>

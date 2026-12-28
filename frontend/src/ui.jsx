@@ -179,7 +179,7 @@ function Field({ field, value, onChange }) {
         : type === 'district' ? <DistrictPicker id={id} value={value} required={required} onChange={onChange} />
         : type === 'select' ? (
           <select {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : field.numeric ? Number(e.target.value) : e.target.value)}>
-            {!(required && value) && <option value="">{t('Choose…')}</option>}
+            {!(required && value != null) && <option value="">{t('Choose…')}</option>}
             {Object.entries(options).map(([key, o]) => <option key={key} value={key}>{t(o.label)}</option>)}
           </select>
         ) : type === 'number' ? (

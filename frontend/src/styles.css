@@ -298,7 +298,7 @@ main:has(.page) + .site-foot { @apply max-w-6xl; }
 .phone-menu > div { @apply !left-auto right-0 overflow-y-auto; max-height: calc(100vh - var(--nav) - 5rem); }
 .menu-group > div { @apply absolute left-0 top-full z-50 mt-2 grid w-64 rounded-2xl bg-background p-2; box-shadow: var(--shadow); }
 .menu-group > div a { @apply rounded-xl px-3.5 py-2.5; }
-.sub-tabs { @apply -mx-5 -my-2 flex gap-1 overflow-x-auto px-5 py-2 sm:-mx-2 sm:px-2; scrollbar-width: none; }
+.sub-tabs { @apply -mx-5 -my-2 flex gap-1 overflow-x-auto px-5 py-2 sm:-mx-2 sm:px-2 lg:flex-wrap; scrollbar-width: none; }
 .sub-tabs a { @apply flex min-h-[2.75rem] shrink-0 items-center rounded-full px-4 text-[.9375rem] font-semibold text-muted-foreground; }
 .sub-tabs a[aria-current=page] { @apply bg-fill text-on; }
 .pick { @apply inline-flex min-h-[2.75rem] items-center rounded-full bg-muted px-4 text-[.9375rem] font-semibold; }
@@ -356,6 +356,9 @@ label.pick { @apply px-0; }
   .quotes th, .quotes td:last-child { @apply col-span-2; }
   .quotes td[data-label]::before { content: attr(data-label); @apply block text-sm text-muted-foreground; }
 }
+/* How full a store is. The words beside it say the same. */
+.fill > i { @apply mt-1.5 block h-2 max-w-sm rounded-r; background: rgb(var(--c-border)); }
+.fill > i > i { @apply block h-full rounded-r; background: var(--deep); }
 .people li { @apply grid grid-cols-[3rem_1fr] items-center gap-x-4 gap-y-2 py-4 sm:grid-cols-[3rem_1fr_auto]; }
 .people .side { @apply col-start-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:col-start-3; }
 .people i { @apply grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted text-forest; }

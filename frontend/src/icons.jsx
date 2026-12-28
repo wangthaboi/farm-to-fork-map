@@ -1,8 +1,8 @@
 import {
   BadgeCheck, Banknote, Boxes, Building2, Check, ChevronDown, CircleAlert, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain,
   CloudSnow, CloudSun, Eye, EyeOff, Factory, FlaskConical, Flag, Handshake, HeartHandshake, Heart, Hotel, House, Landmark, ListFilter,
-  LocateFixed, MapPin, Maximize, Maximize2, Menu, MessageCircle, Microscope, Milk, Minimize2, Minus, Moon, Package, Plus, Rotate3d, RotateCcw, Scale, Search, Send, Ship,
-  ShoppingBag, ShoppingBasket, Snowflake, Sprout, Star, Store, Sun, Tractor, TrendingUp, Truck, UserRound, Users, Warehouse, Wheat, X,
+  LocateFixed, MapPin, Maximize, Maximize2, Menu, MessageCircle, Microscope, Milk, Minimize2, Minus, Moon, Package, Plus, Refrigerator, Rotate3d, RotateCcw, Scale, Search, Send, Ship,
+  ShoppingBag, ShoppingBasket, Snowflake, Sprout, Star, Stethoscope, Store, Sun, Tractor, Trees, TrendingUp, Truck, UserRound, Users, Warehouse, Wheat, X,
 } from 'lucide-react'
 
 const ICONS = {
@@ -12,7 +12,9 @@ const ICONS = {
   farmer: Sprout, fpo: Users, shg: HeartHandshake, pacs: Landmark, cooperative: Handshake, dairy: Milk, cluster: Wheat, processing: Factory, cold_storage: Snowflake,
   collection: Package, testing: Microscope, soil_testing: FlaskConical, mandi: Scale, transport: Truck, credit: Banknote, aggregator: ShoppingBasket, trader: Boxes,
   wholesaler: Warehouse, retailer: Store, exporter: Ship, input_supplier: Tractor, hotel: Hotel, institution: Building2,
+  veterinary: Stethoscope, nursery: Trees,
   harvest: Sprout, storage: Snowflake, buyer: ShoppingBag,
+  godown: Warehouse, milk_chilling: Refrigerator, drying: Sun, grading: Package, machine_hire: Tractor, space: Truck, load: Package,
   sun: Sun, moon: Moon, partly: CloudSun, cloud: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: CloudSnow, storm: CloudLightning,
 }
 
