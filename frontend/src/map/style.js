@@ -14,7 +14,7 @@ const DAY = {
   heights: [0, '#fbeeb4', 110, '#f3eaa0', 260, '#d7e68c', 600, '#a9da7c', 1200, '#68bd6c', 1900, '#33985d', 2700, '#1f774f', 3400, '#76865a', 4100, '#bba67d', 4800, '#eee7d8', 5600, '#ffffff'],
   sky: '#d9efdf', horizon: '#ffffff', fog: '#f7faf2', woods: '#4f9d5f', built: '#fffdf6', grounds: '#f6d9b8', path: '#a48a63', rail: '#6d7a72', edge: '96,82,56', lane: '#ffffff', road: '#fffaf0', highway: '#ffe3a3',
   shadow: '#0f4a35', light: '#fffef2', accent: '#2a6a4a', house: ['#fbf3e2', '#f0dcb8'], place: '#5b4a2e', roadName: '#4b4334', waterName: '#1f6a80',
-  casing: '#ffffff', unmapped: '#0b3324', districts: '#3d7a5b',
+  casing: '#ffffff', unmapped: '#0b3324', districts: '#3d7a5b', farms: '#0f4a33', works: '#6b4a2f',
 }
 /** The same hills after sunset, for dark mode. */
 const EVENING = {
@@ -22,7 +22,7 @@ const EVENING = {
   heights: [0, '#5b5a30', 110, '#53592f', 260, '#465a2f', 600, '#35582f', 1200, '#23543a', 1900, '#184836', 2700, '#133a2e', 3400, '#3f4b3a', 4100, '#6b6553', 4800, '#a29c90', 5600, '#c9ccd0'],
   sky: '#2c4a54', horizon: '#8a6a4c', fog: '#2a3f35', woods: '#1d4a30', built: '#4a5243', grounds: '#5c4d36', path: '#8d7a58', rail: '#8a968e', edge: '8,18,13', lane: '#4d5b4c', road: '#626c5a', highway: '#8a8c70',
   shadow: '#04120d', light: '#a8b98a', accent: '#0c241a', house: ['#5b6252', '#77725a'], place: '#dccfaf', roadName: '#d8d3bd', waterName: '#a5d4e4',
-  casing: '#0b1c15', unmapped: '#07140f', districts: '#34614b',
+  casing: '#0b1c15', unmapped: '#07140f', districts: '#34614b', farms: '#a8de94', works: '#e0b989',
 }
 export const mapColours = (dark) => (dark ? EVENING : DAY)
 export const TERRAIN = { source: 'ground', exaggeration: 1.35 }

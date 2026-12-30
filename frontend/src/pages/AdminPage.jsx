@@ -1,8 +1,12 @@
 // The team's area. English only: it is not part of the public website.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Notes } from '../admin/Notes'
+import { AnalysisAdmin } from '../admin/Analysis'
+import { Clusters } from '../admin/Clusters'
+import { AssistantAdmin } from '../admin/Notes'
 import { Opportunities, Production, Reports } from '../admin/Reports'
+import { RolesAccess } from '../admin/RolesAccess'
+import { TransportAdmin } from '../admin/Transport'
 import { Activity, Crops, DealTalk, Market, Queue, VerifyProfile } from '../admin/Work'
 import { api, explain } from '../api'
 import ProfileForm from '../components/ProfileForm'
@@ -12,11 +16,15 @@ import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import SmallMap from '../map/SmallMap'
 import { DEAL_STATUS, LEVELS, MODES, ROLES, STOPS, TYPES, UNITS, asOptions } from '../options'
-import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, useAction, useForm, useLoad, useUnsaved } from '../ui'
+import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, SignOutButton, useAction, useForm, useLoad, useUnsaved } from '../ui'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const STATUS = { draft: { label: 'Draft (hidden)' }, published: { label: 'Published' } }
 const show = (value) => (value == null || value === '' ? '–' : typeof value === 'object' ? JSON.stringify(value) : String(value))
+// A list of records in a profile, such as its products, in words. Numbers and readings the server adds are no change.
+const LISTS = ['products', 'herds', 'trees', 'facilities', 'other'], ADDED = ['id', 'used', 'used_on']
+const inWords = (item) => Object.entries(item).filter(([key, value]) => !ADDED.includes(key) && value != null && value !== '' && value !== false && !(Array.isArray(value) && !value.length)).map(([key, value]) => (value === true ? key : `${key.replaceAll('_', ' ')}: ${value}`)).join(', ')
+const lines = (key, list) => (list ?? []).map((item) => (key === 'other' ? `${item.label}: ${item.value}` : inWords(key === 'facilities' ? { ...item, unit: null } : item))).join('\n')
 
 // --- Profiles ---
 
@@ -28,17 +36,16 @@ function Review({ profile, onDone }) {
     await api(`/admin/profiles/${profile.id}/review`, { method: 'POST', body: { token: profile.review_token, approve, note } })
     onDone()
   })
-  const products = (list) => list.map(({ name, variety, unit, annual_quantity, productivity, sowing_months, harvest_months, cost_price, farm_gate_price }) => ({ name, variety, unit, annual_quantity, productivity, sowing_months, harvest_months, cost_price, farm_gate_price }))
   const changes = Object.entries(profile.submission ?? {}).map(([key, after]) => {
     const before = profile[key]
-    return key === 'products' ? [key, products(before), products(after)] : [key, before, after]
+    return LISTS.includes(key) ? [key, lines(key, before), lines(key, after)] : [key, before, after]
   }).filter(([, before, after]) => show(before) !== show(after))
   const newPhotos = profile.photos.filter((p) => !p.approved).length
   return (
     <section className="card space-y-3 border-2 border-sun">
       <h2>Waiting for your approval</h2>
       {changes.length > 0
-        ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Field</th><th>Now public</th><th>Requested</th></tr></thead><tbody>{changes.map(([key, before, after]) => <tr key={key}><td>{key.replaceAll('_', ' ')}</td><td className="break-words">{show(before)}</td><td className="break-words font-medium">{show(after)}</td></tr>)}</tbody></table></div>
+        ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Field</th><th>Now public</th><th>Requested</th></tr></thead><tbody>{changes.map(([key, before, after]) => <tr key={key}><td>{key.replaceAll('_', ' ')}</td><td className="whitespace-pre-line break-words">{show(before)}</td><td className="whitespace-pre-line break-words font-medium">{show(after)}</td></tr>)}</tbody></table></div>
         : <p className="text-sm">{profile.status === 'pending' ? 'This is a new profile. Check the details below.' : 'No text was changed.'}</p>}
       {newPhotos > 0 && <p className="text-sm">{newPhotos} new photo(s), shown at the bottom of this page.</p>}
       <Fields fields={[{ key: 'note', label: 'Note to the owner (needed if you do not approve)', type: 'textarea' }]} value={{ note }} onChange={(v) => setNote(v.note)} />
@@ -228,9 +235,10 @@ function RouteForm({ route, profiles, drivers, onDone }) {
   )
 }
 
-function RoutesTab() {
+/** first: a route filled in from a shared vehicle plan. */
+function RoutesTab({ first = null }) {
   const { data, error, reload } = useLoad(() => Promise.all([api('/admin/routes'), api('/admin/profiles'), api('/admin/drivers')]))
-  const [editing, setEditing] = useState(null)
+  const [editing, setEditing] = useState(first)
   const remove = useAction()
   if (!data) return <Notice error={error} />
   const [routes, profiles, drivers] = data
@@ -312,16 +320,19 @@ function Deals() {
 
 function People() {
   const { data, error, reload } = useLoad(() => api('/admin/users'))
-  const { run, busy, error: failed } = useAction()
-  const [password, setPassword] = useState(null)
+  const { run, busy, error: failed, done } = useAction()
   if (!data) return <Notice error={error} />
   return (
     <div className="card space-y-3 overflow-x-auto">
-      <Notice error={failed} />
-      {password && <p className="rounded-xl bg-note/40 p-3 text-sm">New password for {password.name}, shown once: <code>{password.value}</code></p>}
+      <Notice error={failed} done={done} />
       <table className="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{data.map((u) => <tr key={u.id} className={u.active ? '' : 'opacity-60'}><td>{u.name}{u.organisation && <span className="muted block">{u.organisation}</span>}</td><td>{u.email}</td><td>{show(u.phone)}</td><td>{ROLES[u.role].label}{!u.active && ' (switched off)'}</td>
-          <td className="whitespace-nowrap">{u.role !== 'admin' && <><button type="button" className="link mr-3" disabled={busy} onClick={() => window.confirm(`Reset the password for ${u.name}?`) && run(async () => setPassword({ name: u.name, value: (await api(`/admin/users/${u.id}/password`, { method: 'POST' })).password }))}>Reset password</button>
+        <tbody>{data.map((u) => <tr key={u.id} className={u.active ? '' : 'opacity-60'}><td>{u.name}{u.organisation && <span className="muted block">{u.organisation}</span>}</td><td>{u.email}</td><td>{show(u.phone)}</td>
+          <td>{u.role === 'admin' ? `${ROLES.admin.label}${!u.active ? ' (switched off)' : ''}` : (
+            <select className="input !py-1" aria-label={`Role for ${u.name}`} value={u.role} disabled={busy} onChange={(e) => run(async () => { await api(`/admin/users/${u.id}`, { method: 'PUT', body: { role: e.target.value } }); reload() }, `Updated role for ${u.name}`)}>
+              {Object.entries(ROLES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          )}</td>
+          <td className="whitespace-nowrap">{u.role !== 'admin' && <><button type="button" className="link mr-3" disabled={busy} onClick={() => window.confirm(`Send a password reset email to ${u.name}?`) && run(() => api(`/admin/users/${u.id}/password`, { method: 'POST' }), `Password reset email sent to ${u.email}`)}>Send reset email</button>
             <button type="button" className="link" disabled={busy} onClick={() => run(async () => { await api(`/admin/users/${u.id}`, { method: 'PUT', body: { active: !u.active } }); reload() })}>{u.active ? 'Switch off' : 'Switch on'}</button></>}</td></tr>)}</tbody></table>
     </div>
   )
@@ -385,16 +396,19 @@ function Connections() {
   )
 }
 
-const TABS = { 'Work queue': Queue, Profiles, Marketplace: Market, Deals, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: () => <Opportunities Records={Records} />, Crops, 'Soil tests': Soil, Assistant: Notes, Reports, People, Activity, Settings: Connections }
+const TABS = { 'Work queue': Queue, Analysis: AnalysisAdmin, Profiles, Clusters, Marketplace: Market, Deals, Transport: TransportAdmin, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: ({ first }) => <Opportunities Records={Records} first={first} />, Crops, 'Soil tests': Soil, Assistant: AssistantAdmin, Reports, People, 'Roles & access': RolesAccess, Activity, Settings: Connections }
 
-export default function AdminPage() {
-  const [{ tab, first, turn }, setTab] = useState(() => ({ tab: window.location.hash === '#Settings' ? 'Settings' : 'Work queue', turn: 0 }))
+export default function AdminPage({ onUser }) {
+  const [{ tab, first, turn }, setTab] = useState(() => { const asked = decodeURIComponent(window.location.hash.slice(1)); return { tab: Object.hasOwn(TABS, asked) ? asked : 'Work queue', turn: 0 } }) // /admin#Analysis opens that part
   const Tab = TABS[tab]
   // Pressing the open section again loads it afresh.
   const go = (name, id) => mayLeave() && setTab({ tab: name, first: id, turn: turn + 1 })
   return (
     <div className="page" lang="en">
-      <h1>Admin</h1>
+      <div className="flex flex-wrap items-center gap-4">
+        <h1 className="mr-auto">Admin</h1>
+        <SignOutButton onUser={onUser} />
+      </div>
       <nav aria-label="Admin sections" className="flex flex-wrap gap-x-1 gap-y-2">
         {Object.keys(TABS).map((name) => <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} className={`tab ${tab === name ? 'on' : ''}`} onClick={() => go(name)}>{name}</button>)}
       </nav>

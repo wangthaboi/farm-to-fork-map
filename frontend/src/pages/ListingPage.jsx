@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { MarketTabs, Picture, Price, ReportForm, SaveButton, Stars, Verified, signInPath, useMine } from '../components/Market'
+import { MarketTabs, Picture, Price, ReportForm, SaveButton, Stars, Verified, photoUrl, signInPath, useMine } from '../components/Market'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { TYPES } from '../options'
@@ -64,7 +64,7 @@ export default function ListingPage({ user }) {
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_24rem] lg:gap-12">
         <div className="min-w-0">
             <Picture item={{ ...x, photos: x.photos.slice(photo) }} big className="!aspect-[3/2]" />
-            {x.photos.length > 1 && <ul className="mt-3 flex flex-wrap gap-2">{x.photos.map((f, i) => <li key={f.id}><button type="button" aria-pressed={i === photo} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setPhoto(i)} className="lit block h-16 w-20 overflow-hidden rounded-xl aria-pressed:outline aria-pressed:outline-[3px] aria-pressed:outline-forest"><img src={`/media/${f.filename}`} alt="" className="h-full w-full object-cover" /></button></li>)}</ul>}
+            {x.photos.length > 1 && <ul className="mt-3 flex flex-wrap gap-2">{x.photos.map((f, i) => <li key={f.id}><button type="button" aria-pressed={i === photo} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setPhoto(i)} className="lit block h-16 w-20 overflow-hidden rounded-xl aria-pressed:outline aria-pressed:outline-[3px] aria-pressed:outline-forest"><img src={photoUrl(f)} alt="" className="h-full w-full object-cover" /></button></li>)}</ul>}
         </div>
         <div className="min-w-0 space-y-9 max-lg:order-last">
           {x.description && <p className="max-w-[65ch] whitespace-pre-line text-lg">{x.description}</p>}

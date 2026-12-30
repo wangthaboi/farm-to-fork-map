@@ -12,15 +12,17 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.api.admin import load_chatbot_notes
-from app.auth import hash_password
+from app.api.clusters import suggestions
 from app.config import FRONTEND_DIR, IS_DEMO
 from app.db import SessionLocal
 from app.models import (
-    CustomerReview, Deal, Estimate, Listing, Member, MemberProduce, Message, Offer, Opportunity, Price, Profile, Report, Requirement, Route, User, now,
+    Cluster, ClusterMember, CustomerReview, Deal, Driver, Estimate, FacilityUse, Haul, Listing, Member, MemberProduce, Message, Offer, Opportunity, Price, Profile,
+    Report, Requirement, Route, User, now,
 )
 from app.schemas import PRODUCER_TYPES, AdminProfileIn, ListingIn, RouteIn
 from app.seed import create_admin, prepare_database
 from app.services import apply_listing, apply_profile, apply_route, commodity_for
+from app.transport import find_matches
 
 DARJEELING, KALIMPONG, GANGTOK, NAMCHI = 309, 702, 225, 227
 SOURCE = "Demonstration data"
@@ -29,6 +31,7 @@ CROP = {  # sowing, harvest, yearly kg, cost, farm gate
     "Orange": ([6, 7], [11, 12, 1], 26000, 22, 38), "Tea": ([], [3, 4, 5, 6, 7, 8, 9, 10, 11], 18000, 210, 320),
     "Turmeric": ([4, 5], [12, 1, 2], 9000, 35, 58), "Cabbage": ([7, 8], [11, 12, 1], 40000, 9, 15),
     "Potato": ([1, 2], [5, 6], 52000, 12, 19), "Cauliflower": ([8, 9], [12, 1, 2], 21000, 14, 24),
+    "Milk": ([], list(range(1, 13)), 73000, 32, 44), "Chhurpi": ([], [4, 5, 6, 7, 8, 9], 900, 420, 640), "Broom grass": ([5, 6], [2, 3], 6000, 30, 62),
 }
 # type, name, district, block, village, lat, lng, members, crops
 PROFILES = [
@@ -54,7 +57,28 @@ PROFILES = [
     ("wholesaler", "Demo Spice Traders, Siliguri", DARJEELING, "Matigara", "Siliguri", 26.7120, 88.4260, None, ["Large cardamom", "Ginger", "Turmeric"]),
     ("hotel", "Demo Hill Hotel, Darjeeling", DARJEELING, "Darjeeling Pulbazar", "Darjeeling", 27.0430, 88.2660, None, []),
     ("exporter", "Demo Tea Exporter", DARJEELING, "Matigara", "Siliguri", 26.7300, 88.4050, None, ["Tea"]),
+    ("farmer", "Demo Orchard, Mungpoo", DARJEELING, "Rangli Rangliot", "Mungpoo", 26.9780, 88.3700, None, ["Orange", "Broom grass"]),
+    ("shg", "Demo Milk Group, Pokhriabong", DARJEELING, "Jorebunglow Sukhiapokhri", "Pokhriabong", 26.9560, 88.1720, 16, ["Milk"]),
+    ("farmer", "Demo Hill Farm, Maneybhanjang", DARJEELING, "Jorebunglow Sukhiapokhri", "Maneybhanjang", 26.9870, 88.1200, None, ["Milk", "Chhurpi"]),
+    ("cooperative", "Demo Broom Growers, Bara Mangwa", KALIMPONG, "Kalimpong I", "Bara Mangwa", 27.0530, 88.4270, 58, ["Broom grass"]),
+    ("veterinary", "Demo Animal Clinic, Kalimpong", KALIMPONG, "Kalimpong I", "Kalimpong", 27.0650, 88.4680, None, []),
+    ("nursery", "Demo Forest Nursery, Kurseong", DARJEELING, "Kurseong", "Kurseong", 26.8790, 88.2830, None, []),
 ]
+# profile: its animals, trees and facilities. The last number of a facility is how much is in use.
+MORE = {
+    1: {"herds": [{"animal": "goat", "breed": "Black Bengal", "count": 14}], "trees": [{"species": "Utis", "count": 220, "planted_year": 2014, "harvest_from_year": 2032, "crop_below": "Large cardamom"}]},
+    2: {"trees": [{"species": "Bamboo", "acres": 1.5, "planted_year": 2019, "harvest_from_year": 2024}]},
+    4: {"facilities": [("drying", "Demo solar dryer, Gorubathan", 600, True, "Ginger, turmeric", 180)]},
+    10: {"facilities": [("godown", "Demo seed and fertiliser godown", 200, True, "Seed, fertiliser, potatoes", 62), ("machine_hire", "Demo power tillers", 4, True, "Power tillers", 1),
+                        ("cold_storage", "Demo small cold room", 12, True, "Potatoes, cabbage", 3)]},
+    11: {"herds": [{"animal": "cow", "breed": "Jersey cross", "count": 210, "in_milk": 128, "litres_a_day": 940}],
+         "facilities": [("milk_chilling", "Demo bulk milk cooler", 2000, True, "Milk", 1240)]},
+    16: {"facilities": [("drying", "Demo cardamom dryer", 900, True, "Large cardamom", 790)]},
+    17: {"facilities": [("cold_storage", "Demo cold store, chamber A", 450, True, "Fruit, vegetables", 396), ("cold_storage", "Demo cold store, chamber B", 450, False, None, 240)]},
+    23: {"herds": [{"animal": "cow", "breed": "Holstein cross", "count": 46, "in_milk": 31, "litres_a_day": 205}, {"animal": "goat", "count": 38}]},
+    24: {"herds": [{"animal": "yak", "breed": "Dzo", "count": 9, "in_milk": 4, "litres_a_day": 14}, {"animal": "bees", "count": 12}]},
+    25: {"trees": [{"species": "Broom grass", "acres": 24, "planted_year": 2021, "harvest_from_year": 2023}], "facilities": [("grading", "Demo broom sorting shed", 800, True, "Broom grass", 0)]},
+}
 ROUTES = [("cardamom", 0, "Large cardamom", [("harvest", "Algarah", 0), ("collection", "Demo Collection Centre, Kalimpong", 15), ("mandi", "Demo Wholesale Yard, Siliguri", 18)]),
           ("orange", 5, "Orange", [("harvest", "Sittong", 5), ("collection", "Collection point, Sevoke", None), ("mandi", "Demo Wholesale Yard, Siliguri", 18)]),
           ("ginger", 12, "Ginger", [("harvest", "Namchi", 12), ("collection", "Collection point, Melli", None), ("buyer", "Demo Spice Traders, Siliguri", 19)])]
@@ -78,13 +102,13 @@ LISTINGS = [
 
 def fill_market(db, people: list[Profile], today) -> None:
     """Made-up trade: something in every state, so each page and each part of the team's queue can be seen."""
-    secret = hash_password("demo-password")
     farmer, buyer, consumer = (
-        User(email=f"{role}@demo.test", name=f"Demo {role}", role=kind, organisation=place, password_hash=secret, email_alerts=False)
+        User(email=f"{role}@demo.test", name=f"Demo {role}", role=kind, organisation=place, email_alerts=False)
         for role, kind, place in (("farmer", "producer", None), ("buyer", "business", "Demo Spice House, Siliguri"), ("consumer", "consumer", None))
     )
     db.add_all([farmer, buyer, consumer])
     people[0].owner = people[1].owner = farmer
+    people[19].owner = buyer
     db.flush()
 
     def day(n):
@@ -154,6 +178,41 @@ def fill_intelligence(db, people: list[Profile]) -> None:
         db.add(Opportunity(published=True, commodity=commodity_for(db, crop), district_id=district, gap=gap, evidence=evidence, stakeholders=who, intervention=idea, potential=potential))
 
 
+def fill_transport(db, people: list[Profile], today) -> None:
+    """Journeys that match each other, a cluster for the public map, and a year of readings for one cold store."""
+    db.add_all([
+        Driver(name="Demo driver Pasang", vehicle_type="Pickup", capacity_kg=1500, areas="Kalimpong to Siliguri", consent=True, phone="+91 90000 00001"),
+        Driver(name="Demo driver Sunil", vehicle_type="Small truck", capacity_kg=4000, areas="Darjeeling hills", consent=True, phone="+91 90000 00002"),
+        Driver(name="Demo driver Tashi", vehicle_type="Refrigerated truck", capacity_kg=6000, refrigerated=True, areas="Sikkim and North Bengal", phone="+91 90000 00003"),
+    ])
+    town = {"Siliguri": (26.7120, 88.4260), "Kalimpong": (27.0594, 88.4706)}
+    for who, kind, start, end, days, kg, extra in (
+        (0, "space", "Kalimpong", "Siliguri", 4, 2500, {"vehicle": "Pickup", "note": "Leaves at six in the morning"}),
+        (0, "space", "Siliguri", "Kalimpong", 5, 4000, {"vehicle": "Pickup"}),
+        (3, "load", None, "Siliguri", 4, 800, {"goods": "Orange", "flexible_days": 1}),
+        (2, "load", None, "Siliguri", 5, 480, {"goods": "Turmeric", "flexible_days": 2}),
+        (25, "load", None, "Siliguri", 5, 950, {"goods": "Broom grass", "flexible_days": 2}),
+        (19, "load", "Siliguri", "Kalimpong", 6, 1800, {"goods": "Packing sacks", "flexible_days": 1}),
+        (12, "load", None, "Siliguri", 7, 5200, {"goods": "Ginger", "flexible_days": 2}),
+    ):
+        p = people[who]
+        a, b = town.get(start, (p.lat, p.lng)), town[end]
+        haul = Haul(profile_id=p.id, kind=kind, from_name=start or p.village, from_lat=a[0], from_lng=a[1], to_name=end, to_lat=b[0], to_lng=b[1],
+                    leave_on=today + timedelta(days=days), kg=kg, **{"flexible_days": 0, **extra})
+        db.add(haul)
+        db.flush()
+        for match in find_matches(db, haul)[:1]:
+            if haul.goods == "Orange":
+                match.space_yes = match.load_yes = True
+    for group in suggestions(db):
+        if group["commodity"] in ("Orange", "Milk"):
+            db.add(Cluster(published=True, name=group["name"], kind=group["kind"], commodity_id=group["commodity_id"], district_id=group["district_id"], boundary=group["boundary"],
+                           note="Made up, to show how a cluster looks.", members=[ClusterMember(profile_id=m["id"]) for m in group["members"]]))
+    for store in people[17].facilities:
+        for month in range(1, 12):
+            store.history.append(FacilityUse(on_date=today - timedelta(days=30 * month), used=round(store.capacity * (0.35 + 0.05 * month))))
+
+
 def fill() -> None:
     random.seed(7)
     chains = json.loads((FRONTEND_DIR / "src/data/chains.json").read_text("utf-8"))
@@ -162,19 +221,24 @@ def fill() -> None:
         if db.scalar(select(Profile.id).limit(1)):
             raise SystemExit("This demonstration database already has records")
         people = []
-        for kind, name, district, block, village, lat, lng, members, crops in PROFILES:
+        for number, (kind, name, district, block, village, lat, lng, members, crops) in enumerate(PROFILES):
+            more = MORE.get(number, {})
+            stores = more.get("facilities", [])
             products = []
             for crop in crops:
                 if kind not in PRODUCER_TYPES:
                     products.append({"name": crop})
                     continue
                 sowing, harvest, amount, cost, farm = CROP[crop]
-                products.append({"name": crop, "unit": "kg", "annual_quantity": amount * (1 if members else 0.05), "sowing_months": sowing,
+                products.append({"name": crop, "unit": "litre" if crop == "Milk" else "kg", "annual_quantity": amount * (1 if members else 0.05), "sowing_months": sowing,
                                  "harvest_months": harvest, "cost_price": cost, "farm_gate_price": farm})
             data = AdminProfileIn(type=kind, name=name, district_id=district, block=block, village=village, lat=lat, lng=lng, member_count=members,
-                                  description="A made-up record that shows how this page looks.", source=SOURCE, status="published", products=products)
+                                  description="A made-up record that shows how this page looks.", source=SOURCE, status="published", products=products, herds=more.get("herds", []), trees=more.get("trees", []),
+                                  facilities=[dict(zip(("kind", "name", "capacity", "shared", "handles"), x)) for x in stores])
             profile = Profile()
             apply_profile(db, profile, data)
+            for facility, (*_, used) in zip(profile.facilities, stores):
+                facility.used, facility.used_on, facility.history = used, today, [FacilityUse(on_date=today, used=used)]
             db.add(profile)
             people.append(profile)
         for person in people[::3]:
@@ -204,6 +268,7 @@ def fill() -> None:
                                      district_id=district, place="Demo market", source=SOURCE))
         fill_market(db, people, today)
         fill_intelligence(db, people)
+        fill_transport(db, people, today)
         load_chatbot_notes(db)
         db.commit()
 
@@ -213,5 +278,5 @@ if __name__ == "__main__":
         raise SystemExit('Set DATABASE_URL to a file with "demo" in its name, for example sqlite:///demo.db')
     prepare_database()
     fill()
-    create_admin("admin@demo.test", "demo-password")
-    print("Demonstration database ready. Sign in as admin@, farmer@, buyer@ or consumer@demo.test with demo-password.")
+    create_admin("admin@demo.test")
+    print("Demonstration database ready. To sign in, add admin@, farmer@, buyer@ or consumer@demo.test as a user in Supabase Auth.")

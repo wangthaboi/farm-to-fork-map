@@ -16,6 +16,11 @@ const used = new Set([
   'The smallest order cannot be more than the quantity you have', 'This producer does not offer that', 'You cannot order from yourself', 'You cannot quote for your own request', 'Producers’ profiles', 'Demonstration data',
   'Enter a valid email address', 'Web addresses must start with http:// or https://', 'This trip has ended', 'This trip is not running',
   'Requirement not found', 'Offer not found', 'Commodity not found', 'Driver not found', 'You have already reviewed this order',
+  'The animals giving milk cannot be more than the animals you keep', 'Enter the number of trees or the area', 'This is more than the capacity', 'The date cannot be in the past', 'The vehicle cannot come back before it leaves',
+  'The start and the end are the same place', 'Our team has to approve this profile before you can share transport', 'Our team has already arranged this load. Send them a message to change it',
+  'Our team has already arranged a load for this vehicle. Send them a message to change it', 'This is no longer available. Open this page again to see the latest', 'Haul not found', 'Facility not found',
+  // Units and choices the rule below does not see, because they start with a small letter or a number.
+  'litres', 'kg a day', 'machines', 'hives', '1 day earlier or later', '2 days earlier or later', '3 days earlier or later',
 ])
 for (const file of files) {
   const code = readFileSync(file, 'utf8')
@@ -23,7 +28,7 @@ for (const file of files) {
     for (const [, text] of inside.matchAll(/(?:^|[?:] )'([^'\n]+)'/g)) used.add(text)
   }
   for (const [, text] of code.matchAll(/(?:'|\b(?!className|href|to|src|d|key)\w+=")([A-Z{][^'"\n]*)['"]/g)) {
-    if (!/^[A-Z]+$|^M\d|^Escape$|^Content-Type$|^Value error|^Boundaries: |^(Multi)?Polygon$|^Noto Sans|^English$|^AskKisan|^Ask Kisan AI$|^\w+\.\w+$/.test(text)) used.add(text)
+    if (!/^[A-Z]+$|^M\d|^Escape$|^Content-Type$|^Value error|^Boundaries: |^(Multi)?Polygon$|^Feature(Collection)?$|^Noto Sans|^English$|^AskKisan|^Ask Kisan AI$|^\w+\.\w+$/.test(text)) used.add(text)
   }
 }
 

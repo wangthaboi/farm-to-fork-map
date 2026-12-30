@@ -49,7 +49,7 @@ def profiles(db: Db):
     rows = db.scalars(
         select(Profile)
         .where(Profile.status == "published")
-        .options(selectinload(Profile.products).selectinload(Product.commodity), selectinload(Profile.district),
+        .options(selectinload(Profile.products).selectinload(Product.commodity), selectinload(Profile.district), selectinload(Profile.facilities),
                  selectinload(Profile.routes).selectinload(Route.stops))
         .order_by(Profile.name)
     )
@@ -59,7 +59,7 @@ def profiles(db: Db):
             "district_id": p.district_id, "district": p.district.name, "block": p.block,
             "village": p.village, "verified": p.verified_on is not None,
             "markets": sorted({s.name for r in p.routes for s in r.stops if s.kind in ("mandi", "buyer")}),
-            "members": p.member_count,
+            "members": p.member_count, "facilities": sorted({f.kind for f in p.facilities}),
             "products": [{"name": x.name, "variety": x.variety, "crop": x.commodity.name if x.commodity else None} for x in p.products],
         }
         for p in rows
@@ -102,7 +102,7 @@ def district_today(request: Request, district_id: int, db: Db):
     district = find(db, District, district_id)
     newest = {}
     for price in db.scalars(
-        select(Price).where(Price.district_id == district.id, Price.level == "mandi").order_by(Price.on_date.desc()).limit(200)
+        select(Price).where(Price.district_id == district.id, Price.level == "mandi").order_by(Price.on_date.desc(), Price.id.desc()).limit(200)
     ):
         newest.setdefault(price.product.lower(), price)
     return {
@@ -153,7 +153,11 @@ def profile(profile_id: int, db: Db, user: Visitor):
         .order_by(SoilTest.profile_id.is_(None), SoilTest.tested_on.desc())
         .limit(10)
     )
-    return ProfileOut.model_validate(p).model_dump() | {
+    shown = ProfileOut.model_validate(p).model_dump()
+    for facility in shown["facilities"]:
+        if not facility["shared"] and not insider:  # How full it is matters only to people who may use it.
+            facility["used"] = facility["used_on"] = None
+    return shown | {
         "photos": [PhotoOut.model_validate(x) for x in p.photos if x.approved or insider],
         "routes": [route_out(r) for r in p.routes],
         "nearby_services": [n for n in nearby if n["type"] not in PRODUCER_TYPES][:12],

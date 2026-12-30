@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Bars } from '../components/Charts'
+import { UsedForm } from '../components/Facilities'
 import ListingForm from '../components/ListingForm'
 import { ListingCard, Picture, Price, Stars, Tabs, Verified, signInPath } from '../components/Market'
 import ProfileForm from '../components/ProfileForm'
 import { Need, NeedForProducer } from '../components/Requirements'
+import { Transport } from '../components/Transport'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { AVAILABILITY, GROUPS, ORDER_STEPS, TYPES, UNITS } from '../options'
-import { Fields, mayLeave, Notice, useAction, useLoad } from '../ui'
+import { Fields, mayLeave, Notice, SignOutButton, useAction, useLoad } from '../ui'
 
 const REVIEW = { draft: 'Draft', pending: 'Waiting for approval', published: 'On the site', rejected: 'Not approved' }
 
@@ -332,6 +334,13 @@ function Profiles() {
             <Icon name={p.type} size={24} className="text-forest" /><b className="min-w-0 flex-1 text-lg">{p.name}</b><State item={p} />
             <span className="acts">{p.status === 'published' && <Link className="link" to={`/profiles/${p.id}`}>{t('View')}</Link>}
               <button type="button" className="link" onClick={() => setEditing(p.id)}>{t('Edit')}</button></span>
+            {p.status === 'published' && p.facilities.length > 0 && (
+              <section className="w-full sm:ml-10">
+                <h2 className="text-base">{t('How full is it now?')}</h2>
+                <p className="muted">{t('Update this often. It helps others find free space, and our team see what the area lacks.')}</p>
+                <ul className="mt-3 max-w-3xl space-y-5">{p.facilities.map((f) => <li key={f.id} className="!block !py-0"><UsedForm key={f.used} f={f} onChange={reload} /></li>)}</ul>
+              </section>
+            )}
           </li>
         ))}
       </ul>
@@ -352,12 +361,12 @@ function News() {
 }
 
 const PARTS = {
-  listings: ['My produce', Listings], demand: ['Buyers need', Demand], requirements: ['My requirements', Requirements], orders: ['Enquiries and orders', Orders],
+  listings: ['My produce', Listings], demand: ['Buyers need', Demand], requirements: ['My requirements', Requirements], orders: ['Enquiries and orders', Orders], transport: ['Transport', Transport],
   members: ['Members', Members], sales: ['Sales', Sales], saved: ['Saved', Saved], profiles: ['My profiles', Profiles], news: ['News', News],
 }
-const FOR = { producer: ['listings', 'demand', 'orders', 'members', 'sales', 'requirements', 'saved', 'profiles', 'news'], business: ['requirements', 'orders', 'saved', 'profiles', 'news'], consumer: ['orders', 'saved', 'requirements', 'news'] }
+const FOR = { producer: ['listings', 'demand', 'orders', 'transport', 'members', 'sales', 'requirements', 'saved', 'profiles', 'news'], business: ['requirements', 'orders', 'transport', 'saved', 'profiles', 'news'], consumer: ['orders', 'saved', 'requirements', 'news'] }
 
-export default function DashboardPage({ user }) {
+export default function DashboardPage({ user, onUser }) {
   const { t } = useI18n()
   const [params] = useSearchParams()
   if (user === undefined) return null
@@ -371,6 +380,7 @@ export default function DashboardPage({ user }) {
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="mr-auto">{user.organisation ?? user.name}</h1>
         <Link className="link" to="/account">{t('Account settings')}</Link>
+        <SignOutButton onUser={onUser} />
       </div>
       <Tabs label={t('Dashboard')} open={tab}>
         {tabs.map((key) => <Link key={key} to={`?tab=${key}`} aria-current={key === tab ? 'page' : undefined}>{t(PARTS[key][0])}</Link>)}

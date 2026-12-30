@@ -1,11 +1,13 @@
 // The team's marketplace work. English only, like the rest of the admin area.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { photoUrl } from '../components/Market'
 import { api } from '../api'
 import ListingForm from '../components/ListingForm'
 import { moment, useI18n } from '../i18n'
-import { AVAILABILITY, FREQUENCY, REASONS, SALES, TYPES } from '../options'
+import { AVAILABILITY, FREQUENCY, REASONS, SALES, SECTORS, TYPES } from '../options'
 import { bring, Fields, mayLeave, Notice, useAction, useForm, useLoad, useUnsaved } from '../ui'
+import { Arrange } from './Transport'
 
 const show = (value) => (value == null || value === '' ? '–' : value === true ? 'Yes' : value === false ? 'No' : String(value))
 const LISTING = {
@@ -42,7 +44,7 @@ function ListingReview({ item, onDone }) {
           <tbody>{keys.map((k) => <tr key={k}><td>{LISTING[k]}</td>{after && <td>{words(k, item[k])}</td>}<td className="font-medium">{words(k, (after ?? item)[k])}</td></tr>)}</tbody>
         </table></div>
       )}
-      {photos.length > 0 && <ul className="mt-3 flex flex-wrap gap-3">{photos.map((p) => <li key={p.id}><img className="h-28 w-28 rounded-xl object-cover" src={`/media/${p.filename}`} alt={p.caption || 'New photo'} /></li>)}</ul>}
+      {photos.length > 0 && <ul className="mt-3 flex flex-wrap gap-3">{photos.map((p) => <li key={p.id}><img className="h-28 w-28 rounded-xl object-cover" src={photoUrl(p)} alt={p.caption || 'New photo'} /></li>)}</ul>}
       {!keys.length && !photos.length && <p className="mt-2">No text was changed.</p>}
       <Decide yes="Approve and publish" onDone={onDone} send={(approve, note) => api(`/admin/listings/${item.id}/review`, { method: 'POST', body: { token: item.review_token, approve, note } })} />
     </>
@@ -76,6 +78,7 @@ export function Queue({ open }) {
   const parts = [
     ['Messages to pass on', data.messages, (m) => <MessageReview m={m} onDone={reload} />],
     ['New enquiries', data.deals, (d) => <p className="flex flex-wrap items-center gap-x-5 gap-y-2"><span className="min-w-0 flex-1"><b className="text-lg">{d.product}, {quantity(d.quantity, d.unit)}</b><span className="block">{d.buyer_name} to {d.profile_name}, {date(d.created_at)}</span></span><button type="button" className="btn-quiet" onClick={() => open('Deals')}>Open Deals</button></p>],
+    ['Shared transport to arrange', data.transport, (m) => <Arrange m={m} onDone={reload} />],
     ['Quotes to check', data.offers, (o) => (
       <>
         <p><b className="text-lg">{o.producer}</b> offers {quantity(o.quantity, o.unit)} of {o.product} at {money(o.price)} / {o.unit}</p>
@@ -173,7 +176,6 @@ export function Market() {
   )
 }
 
-const CATEGORY = { spice: { label: 'Spice' }, fruit: { label: 'Fruit' }, vegetable: { label: 'Vegetable' }, grain: { label: 'Grain' }, tea: { label: 'Tea' }, other: { label: 'Other' } }
 const comma = (list) => (list ?? []).join(', ')
 
 /** Crop names in every language. Search and the marketplace use these to understand what people type. */
@@ -193,7 +195,7 @@ export function Crops() {
       <form ref={bring} className="card max-w-3xl scroll-mt-24 space-y-4" onSubmit={save}>
         <h2 className="outline-none">{form.id ? 'Edit' : 'Add'} a crop</h2>
         <Fields value={form} onChange={setForm} fields={[
-          { key: 'name', label: 'Name in English', required: true }, { key: 'category', label: 'Group', type: 'select', options: CATEGORY, required: true },
+          { key: 'name', label: 'Name in English', required: true }, { key: 'category', label: 'Group', type: 'select', options: SECTORS, required: true },
           { key: 'ne', label: 'Nepali' }, { key: 'hi', label: 'Hindi' }, { key: 'bn', label: 'Bengali' }, { key: 'featured', label: 'Show on the homepage', type: 'checkbox' },
           { key: 'aliases', label: 'Other names people type', type: 'textarea', hint: 'Separate them with commas. For example: badi elaichi, black cardamom' },
         ]} />
@@ -208,7 +210,7 @@ export function Crops() {
       <button type="button" className="btn" onClick={() => open({ category: 'other' })}>Add a crop</button>
       <div className="overflow-x-auto"><table className="table">
         <thead><tr><th>Crop</th><th>Group</th><th>Nepali, Hindi, Bengali</th><th>Other names</th></tr></thead>
-        <tbody>{data.map((x) => <tr key={x.id}><td><button type="button" className="link" onClick={() => open({ ...x, ...x.names, aliases: comma(x.aliases) })}>{x.name}</button>{x.featured && <span className="tag ml-2">Homepage</span>}</td><td>{CATEGORY[x.category].label}</td><td>{comma([x.names.ne, x.names.hi, x.names.bn].filter(Boolean)) || '–'}</td><td>{comma(x.aliases) || '–'}</td></tr>)}</tbody>
+        <tbody>{data.map((x) => <tr key={x.id}><td><button type="button" className="link" onClick={() => open({ ...x, ...x.names, aliases: comma(x.aliases) })}>{x.name}</button>{x.featured && <span className="tag ml-2">Homepage</span>}</td><td>{SECTORS[x.category].label}</td><td>{comma([x.names.ne, x.names.hi, x.names.bn].filter(Boolean)) || '–'}</td><td>{comma(x.aliases) || '–'}</td></tr>)}</tbody>
       </table></div>
     </div>
   )

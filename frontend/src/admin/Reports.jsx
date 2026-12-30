@@ -6,7 +6,8 @@ import { useI18n } from '../i18n'
 import { DEAL_STATUS, ROLES, UNITS, asOptions } from '../options'
 import { mayLeave, Notice, useLoad } from '../ui'
 
-const DOWNLOADS = { profiles: 'Profiles', listings: 'Listings', requirements: 'Buyer requirements', deals: 'Deals', prices: 'Prices', users: 'People', estimates: 'Production figures', opportunities: 'Opportunities', soil: 'Soil tests' }
+const DOWNLOADS = { profiles: 'Profiles', listings: 'Listings', requirements: 'Buyer requirements', deals: 'Deals', prices: 'Prices', users: 'People', estimates: 'Production figures', opportunities: 'Opportunities', soil: 'Soil tests',
+  herds: 'Animals', trees: 'Trees', facilities: 'Facilities', facility_use: 'Facility use over time', clusters: 'Clusters', cluster_members: 'Cluster members', hauls: 'Shared journeys', haul_matches: 'Transport matches', combined: 'Combined table for analysis' }
 const rows = (counts, label = (key) => key) => Object.entries(counts).map(([key, n]) => ({ key, label: label(key), value: n }))
 
 export function Reports() {
@@ -62,11 +63,12 @@ export function Production({ Records }) {
   )
 }
 
-export function Opportunities({ Records }) {
+/** first: a draft from Analysis. */
+export function Opportunities({ Records, first = null }) {
   const { data: list } = useLoad(() => api('/admin/commodities'))
   const [turn, setTurn] = useState(0)
   const { data: found, error } = useLoad(() => api('/admin/opportunities/suggestions'), [turn])
-  const [draft, setDraft] = useState(null)
+  const [draft, setDraft] = useState(first)
   return (
     <div className="space-y-10">
       <Records key={draft?.gap ?? 'list'} path="opportunities" name="an opportunity" blank={() => ({ published: false })} start={draft} unpack={unpack} onSaved={() => { setDraft(null); setTurn(turn + 1) }}

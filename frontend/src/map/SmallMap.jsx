@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { MapMarker, MapRoute, MarkerContent, useMap } from '@/components/ui/map'
 import { Icon } from '../icons'
+import Areas from './Areas'
 import { calm } from './Engine'
 import LiveMap from './LiveMap'
 import { COLOURS } from './style'
@@ -11,12 +12,12 @@ const ROOM = { top: 50, right: 80, bottom: 50, left: 50 }
 const DASHES = [0.5, 2.2]
 const flip = ([lat, lng]) => [lng, lat] // the site stores lat, lng; the map wants lng, lat
 
-function Drawn({ markers, lines, onPick }) {
+function Drawn({ markers, lines, areas, onPick, closest }) {
   const { map, isLoaded } = useMap()
   const pick = useRef(onPick)
   pick.current = onPick
   const fitted = useRef(false)
-  const key = JSON.stringify([markers, lines])
+  const key = JSON.stringify([markers, lines, areas])
   const paths = useMemo(() => lines.map(({ path }) => path.map(flip)), [key])
 
   useEffect(() => {
@@ -29,18 +30,19 @@ function Drawn({ markers, lines, onPick }) {
   useEffect(() => { map.getCanvas().style.cursor = picking ? 'crosshair' : '' }, [map, picking])
 
   useEffect(() => {
-    const points = [...markers.map(({ at }) => flip(at)), ...paths.flat()]
+    const points = [...markers.map(({ at }) => flip(at)), ...paths.flat(), ...areas.flatMap((a) => a.boundary.map(flip))]
     if (!isLoaded || !points.length) return
     const xs = points.map(([x]) => x)
     const ys = points.map(([, y]) => y)
     map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
-      padding: ROOM, maxZoom: Math.max(12, pick.current ? map.getZoom() : 0), duration: fitted.current && !calm() ? 300 : 0,
+      padding: ROOM, maxZoom: Math.max(closest, pick.current ? map.getZoom() : 0), duration: fitted.current && !calm() ? 300 : 0,
     })
     fitted.current = true
   }, [map, isLoaded, key])
 
   return (
     <>
+      {areas.length > 0 && <Areas areas={areas} />}
       {paths.map((path, i) => <MapRoute key={i} coordinates={path} color={COLOURS.route} width={5} opacity={1} dashArray={lines[i].dashed ? DASHES : undefined} beforeId="houses" />)}
       {markers.map(({ at, icon = 'pin', title }, i) => (
         <MapMarker key={i} longitude={at[1]} latitude={at[0]}>
@@ -51,11 +53,11 @@ function Drawn({ markers, lines, onPick }) {
   )
 }
 
-/** Routes, GPS trips and choosing a location. markers: [{at, icon, title}], lines: [{path, dashed}]. */
-export default function SmallMap({ markers = [], lines = [], onPick, label }) {
+/** Routes, GPS trips, areas and choosing a location. markers: [{at, icon, title}], lines: [{path, dashed}], areas: [{id, kind, boundary}]. closest: how far it zooms in on a single place. */
+export default function SmallMap({ markers = [], lines = [], areas = [], onPick, label, closest = 12 }) {
   return (
     <LiveMap label={label} className="h-80 rounded-2xl" view={VIEW} tools={TOOLS} terrain={false}>
-      <Drawn markers={markers} lines={lines} onPick={onPick} />
+      <Drawn markers={markers} lines={lines} areas={areas} onPick={onPick} closest={closest} />
     </LiveMap>
   )
 }

@@ -298,7 +298,7 @@ main:has(.page) + .site-foot { @apply max-w-6xl; }
 .phone-menu > div { @apply !left-auto right-0 overflow-y-auto; max-height: calc(100vh - var(--nav) - 5rem); }
 .menu-group > div { @apply absolute left-0 top-full z-50 mt-2 grid w-64 rounded-2xl bg-background p-2; box-shadow: var(--shadow); }
 .menu-group > div a { @apply rounded-xl px-3.5 py-2.5; }
-.sub-tabs { @apply -mx-5 -my-2 flex gap-1 overflow-x-auto px-5 py-2 sm:-mx-2 sm:px-2; scrollbar-width: none; }
+.sub-tabs { @apply -mx-5 -my-2 flex gap-1 overflow-x-auto px-5 py-2 sm:-mx-2 sm:px-2 lg:flex-wrap; scrollbar-width: none; }
 .sub-tabs a { @apply flex min-h-[2.75rem] shrink-0 items-center rounded-full px-4 text-[.9375rem] font-semibold text-muted-foreground; }
 .sub-tabs a[aria-current=page] { @apply bg-fill text-on; }
 .pick { @apply inline-flex min-h-[2.75rem] items-center rounded-full bg-muted px-4 text-[.9375rem] font-semibold; }
@@ -356,6 +356,9 @@ label.pick { @apply px-0; }
   .quotes th, .quotes td:last-child { @apply col-span-2; }
   .quotes td[data-label]::before { content: attr(data-label); @apply block text-sm text-muted-foreground; }
 }
+/* How full a store is. The words beside it say the same. */
+.fill > i { @apply mt-1.5 block h-2 max-w-sm rounded-r; background: rgb(var(--c-border)); }
+.fill > i > i { @apply block h-full rounded-r; background: var(--deep); }
 .people li { @apply grid grid-cols-[3rem_1fr] items-center gap-x-4 gap-y-2 py-4 sm:grid-cols-[3rem_1fr_auto]; }
 .people .side { @apply col-start-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:col-start-3; }
 .people i { @apply grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted text-forest; }
@@ -540,13 +543,16 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .found a > span:nth-child(2), .found-price > span:first-child { @apply min-w-0 flex-1; }
 .found small { @apply block text-xs font-normal text-muted-foreground; }
 .found-icon { @apply grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-forest; }
-.chat-form { @apply sticky bottom-0 bg-inherit pt-3; }
+.chat-form { @apply sticky bottom-0 z-10 shrink-0 bg-inherit pt-3; }
 .chat-form div { @apply flex items-center gap-1 rounded-full bg-background p-1.5 pl-5; --own: 0 0 0 1.5px rgb(var(--c-edge)); }
 .chat-form div:focus-within { --own: 0 0 0 3px rgb(var(--c-leaf)); }
 .chat-form input { @apply min-w-0 flex-1 bg-transparent text-base; outline: none; }
 .chat-form input::placeholder { color: rgb(var(--c-hint)); opacity: 1; }
 .chat-form .btn { @apply h-11 w-11 shrink-0 !min-h-0 !p-0; }
 .chat-form p { @apply mt-2 text-xs text-muted-foreground; }
+.chat-skeleton { @apply flex w-full max-w-[32rem] flex-col gap-2.5 py-1; }
+.chat-skeleton-line { @apply block h-3.5 rounded-full bg-muted; background-image: linear-gradient(90deg, rgb(var(--c-border) / .35) 25%, rgb(var(--c-border) / .75) 50%, rgb(var(--c-border) / .35) 75%); background-size: 200% 100%; animation: chat-shimmer 1.4s ease-in-out infinite; }
+@keyframes chat-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .assistant-page { @apply mx-auto flex w-full max-w-3xl flex-1 flex-col gap-7 bg-canvas px-5 pt-9 sm:px-8 sm:pt-12; }
 .assistant-page .chat { @apply bg-canvas; }
@@ -562,17 +568,19 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-button.small { @apply w-[3.25rem] justify-center px-0; }
 .chat-button.small span { @apply sr-only; }
 .chat-button:active { transform: scale(.97); }
-.chat-panel { @apply fixed bottom-12 right-6 z-50 hidden w-[26rem] flex-col overflow-hidden rounded-3xl bg-background md:flex; height: min(41rem, 100vh - 9rem); box-shadow: 0 1px 2px rgb(var(--c-shade) / .1), 0 30px 80px -20px rgb(var(--c-shade) / .45); transform-origin: bottom right; transition: transform 200ms var(--ease-out), opacity 160ms ease; }
+.chat-panel { @apply fixed bottom-12 right-6 z-50 hidden w-[26rem] flex-col rounded-3xl bg-background md:flex; overflow: clip; height: min(41rem, 100vh - 9rem); box-shadow: 0 1px 2px rgb(var(--c-shade) / .1), 0 30px 80px -20px rgb(var(--c-shade) / .45); transform-origin: bottom right; transition: transform 200ms var(--ease-out), opacity 160ms ease, width 200ms var(--ease-out), height 200ms var(--ease-out); }
+.chat-panel.expanded { width: min(52rem, calc(100vw - 3rem)); height: min(56rem, calc(100vh - var(--nav) - 3rem)); bottom: 1.5rem; }
 @starting-style { .chat-panel { opacity: 0; transform: scale(.96) translateY(8px); } }
-.chat-panel header { @apply flex items-center gap-1 py-2 pl-5 pr-2 text-white; background: var(--band); }
+.chat-panel header { @apply flex shrink-0 items-center gap-1 py-2 pl-5 pr-2 text-white; background: var(--band); }
 .chat-panel header button { @apply grid h-11 min-w-[2.75rem] place-items-center rounded-full; }
 .chat-panel header :focus-visible { outline-color: #cfe8ae; }
 .chat-panel .chat { @apply bg-background; }
-.chat-panel .chat-lines { @apply overflow-y-auto overscroll-contain p-5; }
-.chat-panel .chat-form { @apply border-t border-border px-4 py-3; }
+.chat-panel .chat-lines { @apply relative min-h-0 overflow-y-auto overscroll-contain p-5; scroll-padding-bottom: 1rem; }
+.chat-panel .chat-lines > * { @apply shrink-0; }
+.chat-panel .chat-form { @apply relative bottom-auto shrink-0 border-t border-border bg-background px-4 py-3; }
 .ask-list { @apply divide-y divide-border border-y border-border; }
 .ask-list a { @apply block py-5 text-xl font-semibold text-forest; }
-@media (prefers-reduced-motion: reduce) { .chat-button, .chat-panel { transition-property: opacity; } @starting-style { .chat-panel { transform: none; } } }
+@media (prefers-reduced-motion: reduce) { .chat-button, .chat-panel { transition-property: opacity; } @starting-style { .chat-panel { transform: none; } } .chat-skeleton-line { animation: none; } }
 
 /* Someone who sets their browser to very large text on a small phone. An em here is the reader's own text size, so ordinary phones never match. */
 @media (max-width: 18em) {

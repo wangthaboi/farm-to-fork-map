@@ -64,11 +64,13 @@ export function Stars({ rating }) {
   return <span className="inline-flex items-center gap-1 font-semibold"><Icon name="star" size={16} className="fill-sun text-star" />{t('{n} of 5', { n: number(rating.average) })}{rating.count > 0 && <span className="font-normal text-muted-foreground">({number(rating.count)})</span>}</span>
 }
 
+export const photoUrl = (photo) => photo?.url ?? ''
+
 export function Picture({ item, className = '', big }) {
   const photo = item.photos[0]
   return (
     <div className={`picture ${className}`}>
-      {photo ? <img src={`/media/${photo.filename}`} alt={big ? photo.caption || item.name : ''} loading={big ? 'eager' : 'lazy'} /> : <Crop name={item.art ?? drawing(item.crop)} big />}
+      {photo ? <img src={photoUrl(photo)} alt={big ? photo.caption || item.name : ''} loading={big ? 'eager' : 'lazy'} /> : <Crop name={item.art ?? drawing(item.crop)} big />}
     </div>
   )
 }

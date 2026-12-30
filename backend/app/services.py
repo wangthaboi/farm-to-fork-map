@@ -10,10 +10,12 @@ from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps
 from sqlalchemy import and_, func, select
 
-from app.config import ORS_API_KEY, UPLOAD_DIR
+from app import supabase_storage
+from app.config import ORS_API_KEY
 from app.db import Session
 from app.models import (
-    CustomerReview, Deal, District, Driver, Listing, MemberProduce, Photo, Price, Product, Profile, Requirement, Route, RouteStop, Setting,
+    CustomerReview, Deal, District, Driver, Facility, Herd, Listing, MemberProduce, Photo, Price, Product, Profile, Requirement, Route, RouteStop,
+    Setting, TreeStand,
 )
 from app.schemas import ListingIn, ProfileIn, Review, RouteIn
 from app.understand import commodity_for
@@ -53,11 +55,22 @@ def check_ref(db: Session, model, item_id: int | None) -> None:
 def apply_profile(db: Session, profile: Profile, data: ProfileIn) -> None:
     """The one way profile content is written: admin forms, approved submissions and CSV rows."""
     check_ref(db, District, data.district_id)
-    for key, value in data.model_dump(exclude={"products"}).items():
+    for key, value in data.model_dump(exclude={"products", "herds", "trees", "facilities"}).items():
         setattr(profile, key, value)
     profile.products = [
         Product(**item.model_dump(), commodity=commodity_for(db, item.name)) for item in data.products
     ]
+    profile.herds = [Herd(**item.model_dump()) for item in data.herds]
+    profile.trees = [TreeStand(**item.model_dump()) for item in data.trees]
+    # The same facility keeps its row, and with it how full it is and was.
+    known = {(f.kind, f.name.lower()): f for f in profile.facilities}
+    facilities = []
+    for item in data.facilities:
+        facility = known.pop((item.kind, item.name.lower()), None) or Facility()
+        for key, value in item.model_dump().items():
+            setattr(facility, key, value)
+        facilities.append(facility)
+    profile.facilities = facilities
 
 
 def apply_listing(db: Session, listing: Listing, data: ListingIn) -> None:
@@ -124,12 +137,12 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 # --- Photos ---------------------------------------------------------------------------------------
 
 
-async def save_photo(profile: Profile | Listing, upload: UploadFile, caption: str | None, approved: bool) -> Photo:
-    if len(profile.photos) >= MAX_PHOTOS:
-        raise HTTPException(409, f"You can add up to {MAX_PHOTOS} photos")
-    raw = await upload.read(MAX_PHOTO_BYTES + 1)
-    if len(raw) > MAX_PHOTO_BYTES:
-        raise HTTPException(413, "Photos can be up to 8 MB")
+MAX_PHOTO_DIMENSION = 1600
+PHOTO_WEBP_QUALITY = 82
+
+
+def compress_photo(raw: bytes) -> tuple[bytes, str, str]:
+    """Normalize orientation, resize with LANCZOS, strip EXIF/GPS, and encode as crisp WebP."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -137,20 +150,31 @@ async def save_photo(profile: Profile | Listing, upload: UploadFile, caption: st
                 image = ImageOps.exif_transpose(source).convert("RGB")
     except Exception as error:
         raise HTTPException(422, "That file is not a JPEG, PNG or WebP photo we can read") from error
-    image.thumbnail((1600, 1600))
+    image.thumbnail((MAX_PHOTO_DIMENSION, MAX_PHOTO_DIMENSION), Image.Resampling.LANCZOS)
     # Re-saving the pixels alone drops the camera's hidden location data.
     clean = Image.new("RGB", image.size)
     clean.paste(image)
-    filename = f"{secrets.token_hex(16)}.jpg"
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    clean.save(UPLOAD_DIR / filename, "JPEG", quality=82)
+    out = BytesIO()
+    clean.save(out, format="WEBP", quality=PHOTO_WEBP_QUALITY, method=6)
+    return out.getvalue(), "webp", "image/webp"
+
+
+async def save_photo(profile: Profile | Listing, upload: UploadFile, caption: str | None, approved: bool) -> Photo:
+    if len(profile.photos) >= MAX_PHOTOS:
+        raise HTTPException(409, f"You can add up to {MAX_PHOTOS} photos")
+    raw = await upload.read(MAX_PHOTO_BYTES + 1)
+    if len(raw) > MAX_PHOTO_BYTES:
+        raise HTTPException(413, "Photos can be up to 8 MB")
+    data, ext, content_type = compress_photo(raw)
+    filename = f"{secrets.token_hex(16)}.{ext}"
+    supabase_storage.upload_photo(filename, data, content_type)
     photo = Photo(filename=filename, caption=(caption or "").strip()[:160] or None, approved=approved)
     profile.photos.append(photo)
     return photo
 
 
 def delete_photo_file(photo: Photo) -> None:
-    (UPLOAD_DIR / photo.filename).unlink(missing_ok=True)
+    supabase_storage.delete_photo(photo.filename)
 
 
 # --- Routes ---------------------------------------------------------------------------------------

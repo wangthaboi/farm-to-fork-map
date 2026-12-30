@@ -1,0 +1,35 @@
+# Ignore everything by default, then allow only what the backend image needs.
+# (Keeps secrets, databases, node_modules, built frontend, tests and docs out of the build context.)
+*
+
+!backend/
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/migrations/
+!backend/migrations/**
+!backend/app/
+!backend/app/**
+
+!frontend/
+!frontend/public/
+!frontend/public/map/
+!frontend/public/map/districts.json
+!frontend/src/
+!frontend/src/data/
+!frontend/src/data/chains.json
+
+# Never include bytecode, caches, environments or secrets inside allowed trees
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+backend/.env
+backend/.env.*
+backend/*.db
+backend/*.sql
+backend/cache/
+backend/.venv/
+backend/tests/
+backend/.pytest_cache/
+**/*.pem
+**/*.key
+**/.DS_Store

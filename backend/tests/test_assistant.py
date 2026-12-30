@@ -1,9 +1,10 @@
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
-from app import assistant
+from app import assistant, config
 from app.db import SessionLocal
 from app.models import Commodity, Knowledge, Listing, Price, Product, Profile, now
 
@@ -117,7 +118,195 @@ def test_only_the_team_loads_and_reads_notes(visitor, admin):
     assert admin.post("/api/admin/knowledge/load").json() == {"added": 160}
     assert admin.post("/api/admin/knowledge/load").json() == {"added": 0}
     rows = admin.get("/api/admin/knowledge").json()
-    assert admin.get("/api/admin/connections").json()["assistant"] == {"on": False, "used": 0, "limit": 300}
+    assert admin.get("/api/admin/connections").json()["assistant"] == {"on": False, "provider": "off", "used": 0, "limit": 300}
     assert {x["status"] for x in rows} == {"unchecked"} and "vector" not in rows[0]
     with SessionLocal() as db:
         assert db.query(Knowledge).filter(Knowledge.vector.is_(None)).count() == 160
+
+
+@pytest.fixture
+def ask_kisan(monkeypatch):
+    """Configures a fake ASK_KISAN remote backend and captures outbound httpx.post calls."""
+    url = "https://ask-kisan-proxy.example.test"
+    key = "svc-secret-token-for-test"
+    state = SimpleNamespace(
+        url=url,
+        key=key,
+        calls=[],
+        status_code=200,
+        payload={
+            "answer": (
+                "Store dry rhizomes in a cool ventilated place.\n\n"
+                "💡 You can also ask:\n"
+                "1. What temperature is best?\n"
+                "2. How long can ginger be stored?"
+            ),
+            "session_id": "sess-from-remote",
+            "sources": [
+                "PM-Kisan Guidelines",
+                "out-of-scope",
+                "general-advisory",
+                "followup-clarification",
+                "location-request",
+                "location-update",
+                "location-declined",
+                "quota-exceeded",
+                "quota-unavailable",
+                "  PM-Kisan Guidelines  ",
+                "",
+                "ICAR Ginger Advisory",
+            ],
+            "follow_up_questions": [
+                "What temperature is best?",
+                "How long can ginger be stored?",
+                "Should I cure it first?",
+                "   ",
+            ],
+        },
+        exc=None,
+    )
+
+    def fake_post(target_url, json=None, headers=None, timeout=None):
+        state.calls.append({"url": target_url, "json": json, "headers": headers, "timeout": timeout})
+        if state.exc is not None:
+            raise state.exc
+        if isinstance(state.payload, str):
+            return httpx.Response(state.status_code, text=state.payload, headers={"content-type": "application/json"})
+        return httpx.Response(state.status_code, json=state.payload)
+
+    monkeypatch.setattr(assistant, "ASK_KISAN_API_URL", url)
+    monkeypatch.setattr(assistant, "ASK_KISAN_SERVICE_KEY", key)
+    monkeypatch.setattr(assistant, "ASK_KISAN_TIMEOUT_SECONDS", 12.0)
+    monkeypatch.setattr(config, "ASK_KISAN_API_URL", url)
+    monkeypatch.setattr(config, "ASK_KISAN_SERVICE_KEY", key)
+    monkeypatch.setattr(httpx, "post", fake_post)
+    return state
+
+
+def test_forwards_rag_questions_to_ask_kisan_and_redacts_pii(visitor, ask_kisan, monkeypatch):
+    for q in ("What is PM-Kisan?", "What is e-NAM?"):
+        res = ask(visitor, q, language="hi", session_id="sess-in-1")
+        assert res["answer"] == "Store dry rhizomes in a cool ventilated place."
+        assert res["why"] is None
+        assert res["session_id"] == "sess-from-remote"
+        assert res["needs_location"] is False
+
+    pii_res = ask(visitor, "How to control ginger rot? Call me on 98000 00001 or a@b.com", language="en", session_id="sess-in-2")
+    assert pii_res["answer"] == "Store dry rhizomes in a cool ventilated place."
+    assert "You can also ask" not in pii_res["answer"]
+    assert pii_res["notes"] == []
+    assert pii_res["follow_up_questions"] == [
+        "What temperature is best?",
+        "How long can ginger be stored?",
+    ]
+    assert pii_res["session_id"] == "sess-from-remote"
+
+    assert len(ask_kisan.calls) == 3
+    last = ask_kisan.calls[-1]
+    assert last["url"] == f"{ask_kisan.url}/query"
+    assert last["timeout"] == 12.0
+    assert last["json"]["language"] == "en"
+    assert last["json"]["session_id"] == "sess-in-2"
+    assert "98000 00001" not in last["json"]["question"]
+    assert "a@b.com" not in last["json"]["question"]
+    assert "[removed]" in last["json"]["question"]
+
+    visitor_id = last["headers"]["X-Visitor-Id"]
+    assert len(visitor_id) == 32 and all(c in "0123456789abcdef" for c in visitor_id)
+    assert "testclient" not in visitor_id
+    assert last["headers"]["X-Service-Key"] == ask_kisan.key
+
+    # When service key is empty, header is omitted.
+    monkeypatch.setattr(assistant, "ASK_KISAN_SERVICE_KEY", "")
+    ask(visitor, "What is PMFBY?")
+    assert "X-Service-Key" not in ask_kisan.calls[-1]["headers"]
+
+
+def test_marketplace_only_query_skips_ask_kisan(visitor, market, ask_kisan):
+    buy = ask(visitor, "I want to purchase 500 kg of ginger")
+    assert buy["answer"] is None and buy["why"] == "local"
+    assert [x["quantity"] for x in buy["found"]["listings"]] == [900]
+    assert buy["needs_location"] is False and buy["follow_up_questions"] == []
+
+    sell = ask(visitor, "sell 200 kg ginger at ₹45")
+    assert sell["answer"] is None and sell["why"] == "local"
+    assert sell["draft"] == {"name": "Ginger", "quantity": 200, "unit": "kg", "price": 45}
+    assert ask_kisan.calls == []
+
+
+def test_location_prompt_and_decline_fallback(visitor, ask_kisan):
+    first = ask(visitor, "What crops can I grow in my location?", session_id="sess-loc")
+    assert first["answer"] is None and first["why"] == "location"
+    assert first["needs_location"] is True
+    assert first["session_id"] == "sess-loc"
+    assert ask_kisan.calls == []
+
+    with_loc = ask(visitor, "What crops can I grow in my location?", session_id="sess-loc", location="Kalimpong, West Bengal")
+    assert with_loc["answer"] is not None and with_loc["needs_location"] is False
+    assert "Kalimpong, West Bengal" in ask_kisan.calls[-1]["json"]["question"]
+
+    declined = ask(visitor, "What crops can I grow in my location?", session_id="sess-loc", location_declined=True)
+    assert declined["answer"] is not None and declined["needs_location"] is False
+    assert "Farmer's location:" not in ask_kisan.calls[-1]["json"]["question"]
+
+    named = ask(visitor, "What crops can I grow in Darjeeling?")
+    assert named["answer"] is not None and named["needs_location"] is False
+    assert len(ask_kisan.calls) == 3
+
+
+def test_ask_kisan_handles_timeout_503_429_bad_json_and_daily_limit(visitor, market, ask_kisan, monkeypatch):
+    # Timeout preserves public records and hides upstream URL/key.
+    ask_kisan.exc = httpx.TimeoutException("timed out")
+    timeout_res = ask(visitor, "What is the price of ginger?")
+    assert timeout_res["answer"] is None and timeout_res["why"] == "error"
+    assert any(p["price"] == 60 for p in timeout_res["found"]["prices"])
+    assert ask_kisan.url not in json.dumps(timeout_res)
+    assert ask_kisan.key not in json.dumps(timeout_res)
+
+    # HTTP 503
+    ask_kisan.exc = None
+    ask_kisan.status_code = 503
+    ask_kisan.payload = {"detail": f"bad {ask_kisan.url}"}
+    err_res = ask(visitor, "What is the price of ginger?")
+    assert err_res["answer"] is None and err_res["why"] == "error"
+    assert ask_kisan.url not in json.dumps(err_res)
+
+    # HTTP 429
+    ask_kisan.status_code = 429
+    ask_kisan.payload = {"detail": "rate limited"}
+    limit_429 = ask(visitor, "What is the price of ginger?")
+    assert limit_429["answer"] is None and limit_429["why"] == "limit"
+
+    # Malformed JSON
+    ask_kisan.status_code = 200
+    ask_kisan.payload = "{not valid json"
+    assert ask(visitor, "What is the price of ginger?")["why"] == "error"
+
+    # Missing answer
+    ask_kisan.payload = {"answer": "   ", "sources": []}
+    assert ask(visitor, "What is the price of ginger?")["why"] == "error"
+
+    # Local daily limit
+    calls_before = len(ask_kisan.calls)
+    monkeypatch.setattr(assistant, "ASSISTANT_DAILY_LIMIT", 1)
+    daily_res = ask(visitor, "What is the price of ginger?")
+    assert daily_res["answer"] is None and daily_res["why"] == "limit"
+    assert any(p["price"] == 60 for p in daily_res["found"]["prices"])
+    assert len(ask_kisan.calls) == calls_before
+
+
+@pytest.mark.parametrize("bad_url", ["file:///etc/passwd", "https://user:pass@example.com"])
+def test_ask_kisan_rejects_invalid_url_scheme(visitor, ask_kisan, monkeypatch, bad_url):
+    monkeypatch.setattr(assistant, "ASK_KISAN_API_URL", bad_url)
+    res = ask(visitor, "What is PM-Kisan?")
+    assert res["answer"] is None and res["why"] == "error"
+    assert ask_kisan.calls == []
+    assert bad_url not in json.dumps(res)
+
+
+def test_admin_connections_reports_ask_kisan_provider(admin, ask_kisan):
+    data = admin.get("/api/admin/connections").json()
+    assert data["assistant"] == {"on": True, "provider": "ask_kisan", "used": 0, "limit": 300}
+    raw = json.dumps(data)
+    assert ask_kisan.url not in raw
+    assert ask_kisan.key not in raw

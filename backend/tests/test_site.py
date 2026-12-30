@@ -58,7 +58,7 @@ def test_admin_area_is_closed_to_everyone_else(client, join):
             assert browser.get(f"/api/admin/{path}").status_code == code
         assert browser.post("/api/admin/profiles", json=profile()).status_code == code
     assert client().post("/api/register", json={
-        "email": "x@example.com", "password": "long-enough-1", "name": "x", "role": "admin"}).status_code == 422
+        "email": "x@example.com", "password": "Long-Enough1!", "name": "x", "role": "admin", "phone": "9800000000"}).status_code == 403
 
 
 def test_producer_submission_and_edit_need_approval(client, admin, join):
@@ -95,20 +95,21 @@ def test_unsafe_values_are_refused(admin):
     assert admin.post("/api/admin/profiles", json=profile(website="", member_count="")).status_code == 201
 
 
-def test_photos_lose_their_location_and_wait_for_approval(client, admin, join):
+def test_photos_lose_their_location_and_wait_for_approval(client, admin, join, fake_s3_storage):
     asha, visitor = join("producer", "asha@example.com"), client()
     pid = asha.post("/api/my/profiles", json=profile()).json()["id"]
     path = f"/api/admin/profiles/{pid}"
     admin.post(f"{path}/review", json={"token": admin.get(path).json()["review_token"], "approve": True})
     photo = asha.post(f"/api/profiles/{pid}/photos", files={"file": ("a.jpg", jpeg_with_location())}).json()
-    saved = config.UPLOAD_DIR / photo["filename"]
-    assert Image.open(saved).size == (1600, 800) and not Image.open(saved).getexif() and b"SecretCamera" not in saved.read_bytes()
+    saved, content_type = fake_s3_storage[photo["filename"]]
+    assert content_type == "image/webp" and photo["filename"].endswith(".webp")
+    assert Image.open(io.BytesIO(saved)).size == (1600, 800) and not Image.open(io.BytesIO(saved)).getexif() and b"SecretCamera" not in saved
     assert visitor.get(f"/api/profiles/{pid}").json()["photos"] == []
     admin.post(f"{path}/review", json={"token": admin.get(path).json()["review_token"], "approve": True})
     assert len(visitor.get(f"/api/profiles/{pid}").json()["photos"]) == 1
     assert asha.post(f"/api/profiles/{pid}/photos", files={"file": ("a.jpg", b"<script>")}).status_code == 422
     assert visitor.delete(f"/api/photos/{photo['id']}").status_code == 401
-    assert asha.delete(f"/api/photos/{photo['id']}").status_code == 204 and not saved.exists()
+    assert asha.delete(f"/api/photos/{photo['id']}").status_code == 204 and photo["filename"] not in fake_s3_storage
 
 
 def test_csv_rows_arrive_as_drafts_and_bad_rows_are_reported(client, admin):
@@ -260,10 +261,8 @@ def test_alerts_and_sessions(client, admin, join):
         assert {(a.channel, a.status) for a in db.scalars(select(Alert))} == {("site", "new"), ("email", "off"), ("sms", "off")}
         assert db.scalar(select(District).where(District.id == DARJEELING)).mapping
     uid = next(u["id"] for u in admin.get("/api/admin/users").json() if u["email"] == "ravi@example.com")
-    temporary = admin.post(f"/api/admin/users/{uid}/password").json()["password"]
-    assert ravi.get("/api/me").json() is None
-    assert client().post("/api/login", json={"email": "ravi@example.com", "password": "long-enough-1"}).status_code == 401
-    assert ravi.post("/api/login", json={"email": "ravi@example.com", "password": temporary}).status_code == 200
+    assert admin.post(f"/api/admin/users/{uid}/password").json() == {"sent": True}
+    assert client().post("/api/login", json={"email": "ravi@example.com", "password": "wrong"}).status_code == 401
     admin.put(f"/api/admin/users/{uid}", json={"active": False})
     assert ravi.get("/api/my/deals").status_code == 401
 

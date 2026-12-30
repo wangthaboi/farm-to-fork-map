@@ -4,15 +4,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 
-from app.api import account, admin, assistant, groups, hills, insights, intelligence, market, moderation, public, reports, trips
+from app.api import (
+    account, admin, analysis, assistant, clusters, groups, hills, insights, intelligence, market, moderation, public, reports, transport, trips,
+)
 from app.auth import Db, limiter
-from app.config import FRONTEND_DIR, SITE_URL, UPLOAD_DIR
+from app.config import FRONTEND_DIR, SITE_URL
 from app.db import SessionLocal
 from app.jobs import hourly
 from app.models import Profile
@@ -41,6 +43,12 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
+@app.exception_handler(DataError)
+def impossible_value(_: Request, error: DataError):
+    """Postgres refuses what SQLite lets through, such as a number too large for its column."""
+    return JSONResponse({"detail": "That value is not valid"}, 422)
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -51,11 +59,10 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for module in (public, account, market, groups, trips, insights, intelligence, assistant, hills, reports, admin, moderation):
+for module in (public, account, market, groups, trips, insights, intelligence, assistant, hills, clusters, transport, analysis, reports, admin, moderation):
     app.include_router(module.router)
-
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=UPLOAD_DIR), name="media")
+for module in (clusters, transport):
+    app.include_router(module.team)
 
 
 @app.get("/health")

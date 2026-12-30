@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { Facilities, Herds, Trees } from '../components/Facilities'
 import { Mark } from '../components/Prices'
-import { ListingCard, SaveButton, Stars, Verified, signInPath, useMine } from '../components/Market'
+import { ListingCard, SaveButton, Stars, Verified, photoUrl, signInPath, useMine } from '../components/Market'
 import SupplyChain from '../components/SupplyChain'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
@@ -109,7 +110,7 @@ export default function ProfilePage({ user }) {
 
       {p.photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {p.photos.map((x) => <li key={x.id}><figure><img className="aspect-[4/3] w-full rounded-2xl object-cover" src={`/media/${x.filename}`} alt={x.caption || p.name} loading="lazy" />{x.caption && <figcaption className="muted">{x.caption}</figcaption>}</figure></li>)}
+          {p.photos.map((x) => <li key={x.id}><figure><img className="aspect-[4/3] w-full rounded-2xl object-cover" src={photoUrl(x)} alt={x.caption || p.name} loading="lazy" />{x.caption && <figcaption className="muted">{x.caption}</figcaption>}</figure></li>)}
         </ul>
       )}
 
@@ -155,6 +156,10 @@ export default function ProfilePage({ user }) {
               )}
             </section>
           )}
+
+          {[['Storage, processing and machines', Facilities, p.facilities], ['Animals', Herds, p.herds], ['Trees and agroforestry', Trees, p.trees]].map(([title, List, items]) => items.length > 0 && (
+            <section key={title} className="card"><h2>{t(title)}</h2><div className="mt-1"><List items={items} /></div></section>
+          ))}
 
           <section className="card space-y-6">
             <h2>{t('Supply chain')}</h2>

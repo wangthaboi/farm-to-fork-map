@@ -4,22 +4,26 @@ Public responses use the *Out classes only. Private fields (contacts, licence nu
 live on the *In and Admin* classes, so they cannot reach a public response by accident.
 """
 
+import re
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field, model_validator
 
+from app import supabase_storage
 from app.models import today
 
 ProfileType = Literal[
     "farmer", "fpo", "shg", "pacs", "cooperative", "dairy", "processing", "cold_storage", "collection",
     "testing", "soil_testing", "cluster", "mandi", "transport", "credit", "aggregator", "trader", "wholesaler",
-    "retailer", "exporter", "input_supplier", "hotel", "institution",
+    "retailer", "exporter", "input_supplier", "hotel", "institution", "veterinary", "nursery",
 ]
 GROUP_TYPES = ("fpo", "shg", "pacs", "cooperative", "dairy", "cluster")
 PRODUCER_TYPES = ("farmer", *GROUP_TYPES)
 BUYER_TYPES = ("aggregator", "trader", "wholesaler", "retailer", "exporter", "processing", "hotel", "institution")
-Category = Literal["spice", "fruit", "vegetable", "grain", "tea", "other"]
+Category = Literal["spice", "fruit", "vegetable", "grain", "tea", "dairy", "livestock", "agroforestry", "other"]
+Animal = Literal["cow", "buffalo", "yak", "goat", "sheep", "pig", "poultry", "bees", "other"]
+FacilityKind = Literal["cold_storage", "godown", "milk_chilling", "processing", "drying", "grading", "machine_hire"]
 Unit = Literal["kg", "litre", "piece"]
 PriceLevel = Literal["production", "farm_gate", "collection", "mandi", "wholesale", "processor", "retail"]
 StopKind = Literal["harvest", "collection", "storage", "processing", "testing", "mandi", "buyer"]
@@ -107,6 +111,44 @@ class ProductIn(In):
     farm_gate_price: Money
 
 
+class HerdIn(In):
+    animal: Animal
+    breed: text(100)
+    count: Annotated[int, Field(ge=1, le=10_000_000)]
+    in_milk: Annotated[int | None, Field(default=None, ge=0, le=10_000_000)]
+    litres_a_day: Annotated[float | None, Field(default=None, ge=0, le=1e7)]
+    vaccinated_on: PastDate | None = None
+
+    @model_validator(mode="after")
+    def milk_comes_from_the_herd(self):
+        if self.in_milk and self.in_milk > self.count:
+            raise ValueError("The animals giving milk cannot be more than the animals you keep")
+        return self
+
+
+class TreeIn(In):
+    species: ProductName
+    count: Annotated[int | None, Field(default=None, ge=1, le=100_000_000)]
+    acres: Annotated[float | None, Field(default=None, gt=0, le=1e6)]
+    planted_year: Annotated[int | None, Field(default=None, ge=1800, le=2100)]
+    harvest_from_year: Annotated[int | None, Field(default=None, ge=1800, le=2100)]
+    crop_below: text(100)
+
+    @model_validator(mode="after")
+    def has_a_size(self):
+        if self.count is None and self.acres is None:
+            raise ValueError("Enter the number of trees or the area")
+        return self
+
+
+class FacilityIn(In):
+    kind: FacilityKind
+    name: Name
+    capacity: Annotated[float | None, Field(default=None, gt=0, le=1e9)]
+    shared: bool = False
+    handles: text(200)
+
+
 class OtherItem(In):
     label: Annotated[str, Field(min_length=1, max_length=80)]
     value: Annotated[str, Field(min_length=1, max_length=500)]
@@ -137,6 +179,9 @@ class ProfileIn(In):
     contact_phone: Phone
     contact_email: Email
     products: Annotated[list[ProductIn], Field(default_factory=list, max_length=50)]
+    herds: Annotated[list[HerdIn], Field(default_factory=list, max_length=20)]
+    trees: Annotated[list[TreeIn], Field(default_factory=list, max_length=20)]
+    facilities: Annotated[list[FacilityIn], Field(default_factory=list, max_length=20)]
 
 
 class AdminProfileIn(ProfileIn):
@@ -157,6 +202,36 @@ class ProductOut(Out):
     harvest_months: list[int]
     cost_price: float | None
     farm_gate_price: float | None
+
+
+class HerdOut(Out):
+    animal: str
+    breed: str | None
+    count: int
+    in_milk: int | None
+    litres_a_day: float | None
+    vaccinated_on: date | None
+
+
+class TreeOut(Out):
+    species: str
+    count: int | None
+    acres: float | None
+    planted_year: int | None
+    harvest_from_year: int | None
+    crop_below: str | None
+
+
+class FacilityOut(Out):
+    id: int
+    kind: str
+    name: str
+    capacity: float | None
+    unit: str
+    used: float | None
+    used_on: date | None
+    shared: bool
+    handles: str | None
 
 
 class DistrictOut(Out):
@@ -195,6 +270,9 @@ class ProfileOut(Out):
     updated_at: datetime
     verified_on: date | None
     products: list[ProductOut]
+    herds: list[HerdOut]
+    trees: list[TreeOut]
+    facilities: list[FacilityOut]
 
 
 class PhotoOut(Out):
@@ -202,6 +280,11 @@ class PhotoOut(Out):
     filename: str
     caption: str | None
     approved: bool
+
+    @computed_field
+    @property
+    def url(self) -> str:
+        return supabase_storage.public_url(self.filename)
 
 
 class OwnerProfileOut(ProfileOut):
@@ -631,28 +714,156 @@ class AdminOpportunityOut(OpportunityOut):
     origin: str | None
 
 
+class UsedIn(In):
+    used: Annotated[float, Field(ge=0, le=1e9)]
+
+
+class ClusterIn(In):
+    published: bool = False
+    name: Name
+    kind: Literal["production", "processing"]
+    commodity_id: int | None = None
+    district_id: int
+    boundary: Annotated[list[tuple[Lat, Lng]], Field(min_length=3, max_length=200)]
+    note: text(1000)
+    members: Annotated[list[int], Field(min_length=1, max_length=500)]
+
+    @model_validator(mode="after")
+    def production_needs_a_crop(self):
+        if self.kind == "production" and self.commodity_id is None:
+            raise ValueError("Choose the product this cluster grows")
+        return self
+
+
+# --- Shared transport -------------------------------------------------------------------------------
+
+
+Place = Annotated[Name, AfterValidator(no_contacts)]
+
+
+def not_past(value: date | None) -> date | None:
+    if value and value < today():
+        raise ValueError("The date cannot be in the past")
+    return value
+
+
+ComingDate = Annotated[date, AfterValidator(not_past)]
+
+
+class HaulIn(In):
+    profile_id: int | None = None
+    kind: Literal["space", "load"]
+    from_name: Place
+    from_lat: Lat
+    from_lng: Lng
+    to_name: Place
+    to_lat: Lat
+    to_lng: Lng
+    leave_on: ComingDate
+    flexible_days: Annotated[int, Field(ge=0, le=14)] = 0
+    kg: Annotated[float, Field(gt=0, le=100_000)]
+    refrigerated: bool = False
+    vehicle: Annotated[text(60), AfterValidator(no_contacts)]
+    goods: Annotated[text(100), AfterValidator(no_contacts)]
+    note: Annotated[text(500), AfterValidator(no_contacts)]
+    # The day the vehicle drives back empty. Makes a second journey in the other direction.
+    returns_on: ComingDate | None = None
+
+    @model_validator(mode="after")
+    def comes_back_later(self):
+        if self.returns_on and self.returns_on < self.leave_on:
+            raise ValueError("The vehicle cannot come back before it leaves")
+        return self
+
+
+class AdminHaulIn(HaulIn):
+    driver_id: int | None = None
+
+    @model_validator(mode="after")
+    def belongs_to_someone(self):
+        if (self.profile_id is None) == (self.driver_id is None):
+            raise ValueError("Choose one profile or one driver")
+        return self
+
+
+class Answer(In):
+    yes: bool
+
+
+class AnalysisIn(In):
+    question: text(500)
+    commodity_id: int | None = None
+    district_id: int | None = None
+
+
 # --- Accounts ---------------------------------------------------------------------------------------
 
 
+def check_password_strength(value: str) -> str:
+    """Require 8+ chars with uppercase, lowercase, number, and special character."""
+    if len(value) < 8 or len(value) > 128:
+        raise ValueError("Password must be 8 to 128 characters long")
+    if not re.search(r"[A-Z]", value):
+        raise ValueError("Password must include at least one uppercase letter")
+    if not re.search(r"[a-z]", value):
+        raise ValueError("Password must include at least one lowercase letter")
+    if not re.search(r"\d", value):
+        raise ValueError("Password must include at least one number")
+    if not re.search(r"[^A-Za-z0-9\s]", value):
+        raise ValueError("Password must include at least one special character")
+    return value
+
+
+def required_phone(value: str | None) -> str:
+    if not value or not value.strip():
+        raise ValueError("Phone number is required")
+    return value.strip()
+
+
 # Kept exactly as typed: signing in compares every space.
-Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=10, max_length=128)]
+Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=8, max_length=128), AfterValidator(check_password_strength)]
+RequiredPhone = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=20, pattern=r"^[\d\s+\-()]{6,20}$"), AfterValidator(required_phone)]
 # Producers see these on an enquiry.
 PersonName = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(no_contacts)]
+NamePart = Annotated[str, Field(min_length=1, max_length=40), AfterValidator(no_contacts)]
+OptionalNamePart = Annotated[text(40), AfterValidator(no_contacts)]
 Organisation = Annotated[text(160), AfterValidator(no_contacts)]
 
 
 class RegisterIn(In):
     email: Annotated[str, Field(max_length=190), AfterValidator(email_address)]
     password: Password
-    name: PersonName
-    role: Literal["producer", "business", "consumer"]
+    confirm_password: str | None = Field(default=None, max_length=128)
+    first_name: NamePart | None = None
+    middle_name: OptionalNamePart = None
+    last_name: NamePart | None = None
+    name: PersonName | None = None
+    role: str = Field(min_length=1, max_length=20)
     organisation: Organisation
-    phone: Phone
+    phone: RequiredPhone
+    recaptcha_token: str | None = Field(default=None, max_length=4096)
+
+    @model_validator(mode="after")
+    def validate_registration(self):
+        if self.first_name is not None or self.last_name is not None:
+            if not self.first_name or not self.last_name:
+                raise ValueError("First name and last name are required")
+            parts = [self.first_name, self.middle_name, self.last_name]
+            self.name = " ".join(p.strip() for p in parts if p and p.strip())
+        elif not self.name:
+            raise ValueError("First name and last name are required")
+        if self.confirm_password is not None and self.confirm_password != self.password:
+            raise ValueError("Passwords do not match")
+        return self
 
 
 class LoginIn(BaseModel):
     email: str = Field(max_length=190)
     password: str = Field(max_length=128)
+
+
+class ForgotPasswordIn(BaseModel):
+    email: Annotated[str, Field(max_length=190), AfterValidator(email_address)]
 
 
 class MeUpdate(In):
@@ -661,11 +872,6 @@ class MeUpdate(In):
     phone: Phone
     email_alerts: bool
     sms_alerts: bool
-
-
-class PasswordChange(BaseModel):
-    current: str = Field(max_length=128)
-    new: Password
 
 
 class UserOut(Out):
@@ -678,6 +884,33 @@ class UserOut(Out):
     email_alerts: bool
     sms_alerts: bool
     active: bool
+    location: str | None = None
+
+
+class MeOut(UserOut):
+    permissions: dict[str, dict] = {}
+    verification_required: bool = False
+
+
+class RolePermissionIn(BaseModel):
+    resource: str = Field(min_length=1, max_length=40)
+    can_view: bool = False
+    can_create: bool = False
+    can_edit: bool = False
+    can_delete: bool = False
+    scope: Literal["none", "own", "all"] = "none"
+
+
+class RolePermissionOut(RolePermissionIn):
+    id: int
+
+
+class RoleOut(Out):
+    slug: str
+    label: str
+    allow_self_register: bool
+    is_system: bool
+    permissions: list[RolePermissionOut] = []
 
 
 class Position(In):
@@ -702,6 +935,9 @@ class QuestionIn(BaseModel):
     language: Literal["en", "ne", "hi", "bn"] = "en"
     page: str = Field(default="", max_length=300)
     history: list[SaidIn] = Field(default=[], max_length=8)
+    session_id: str | None = Field(default=None, max_length=128)
+    location: str | None = Field(default=None, max_length=120)
+    location_declined: bool = False
 
 
 class KnowledgeIn(BaseModel):

@@ -76,7 +76,7 @@ def prices(product: str, db: Db, months: Annotated[int, Query(ge=1, le=60)] = 12
     same = func.lower(Price.product) == product.lower()
     if crop:
         same |= Price.commodity_id == crop.id
-    everything = db.scalars(select(Price).where(same).options(selectinload(Price.district)).order_by(Price.on_date)).all()
+    everything = db.scalars(select(Price).where(same).options(selectinload(Price.district)).order_by(Price.on_date, Price.id)).all()
     since = now().date() - timedelta(days=round(months * 30.5))
     recorded = [p for p in everything if p.on_date >= since]
     # kg, litre and piece prices are never mixed: the unit with the most records wins.

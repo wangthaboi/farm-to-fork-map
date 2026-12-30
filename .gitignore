@@ -16,3 +16,6 @@ frontend/drawings/out/
 .impeccable/
 .taste-skill/
 skills-lock.json
+# Keys and accounts under other names
+env.txt
+*.private.sql

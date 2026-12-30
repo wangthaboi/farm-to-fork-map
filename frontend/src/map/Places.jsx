@@ -5,6 +5,7 @@ import { Icon } from '../icons'
 import { TYPES } from '../options'
 import { districtFile, useLoad } from '../ui'
 import { useDark } from '../look'
+import { onArea } from './Areas'
 import { calm } from './Engine'
 import { COLOURS, mapColours } from './style'
 
@@ -54,7 +55,7 @@ export function Districts({ districts }) {
     }
     const out = () => { glow(null); setHover(null); map.getCanvas().style.cursor = '' }
     const click = (e) => {
-      if (map.getZoom() > 9) return
+      if (map.getZoom() > 9 || onArea(map, e.point)) return
       const feature = areas.features.find((f) => f.properties.id === e.features[0].properties.id)
       map.fitBounds(bounds(feature), { padding: 40, pitch: 50, ...(calm() && { duration: 0 }) })
     }

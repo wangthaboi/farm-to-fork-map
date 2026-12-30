@@ -23,9 +23,27 @@ export const TYPES = {
   input_supplier: { label: 'Input supplier' },
   hotel: { label: 'Hotel or restaurant', buyer: true },
   institution: { label: 'Institution', buyer: true },
+  veterinary: { label: 'Veterinary centre' },
+  nursery: { label: 'Tree nursery' },
 }
 // The producer types that have members.
 export const GROUPS = ['fpo', 'shg', 'pacs', 'cooperative', 'dairy', 'cluster']
+// What a product belongs to, in the order the pages show it.
+export const SECTORS = {
+  spice: { label: 'Spices' }, fruit: { label: 'Fruit' }, vegetable: { label: 'Vegetables' }, grain: { label: 'Grain' }, tea: { label: 'Tea' },
+  dairy: { label: 'Dairy' }, livestock: { label: 'Animal husbandry' }, agroforestry: { label: 'Agroforestry' }, other: { label: 'Other produce' },
+}
+export const ANIMALS = {
+  cow: { label: 'Cow', milk: true }, buffalo: { label: 'Buffalo', milk: true }, yak: { label: 'Yak', milk: true }, goat: { label: 'Goat', milk: true }, sheep: { label: 'Sheep' },
+  pig: { label: 'Pig' }, poultry: { label: 'Poultry' }, bees: { label: 'Honey bees' }, other: { label: 'Other animals' },
+}
+// The same kinds and units as the server's FACILITY_UNITS.
+export const FACILITIES = {
+  cold_storage: { label: 'Cold storage', measure: 'In tonnes' }, godown: { label: 'Godown', measure: 'In tonnes' }, milk_chilling: { label: 'Milk chilling', measure: 'In litres' },
+  processing: { label: 'Processing', measure: 'In kg a day' }, drying: { label: 'Drying', measure: 'In kg a day' }, grading: { label: 'Grading and packing', measure: 'In kg a day' },
+  machine_hire: { label: 'Machines for hire', measure: 'How many machines' },
+}
+export const CLUSTERS = { production: { label: 'Farm cluster', icon: 'cluster' }, processing: { label: 'Processing cluster', icon: 'processing' } }
 export const LEVELS = {
   production: { label: 'Production cost' }, farm_gate: { label: 'Farm gate' }, collection: { label: 'Collection centre' },
   mandi: { label: 'Mandi' }, wholesale: { label: 'Wholesale' }, processor: { label: 'Processor' }, retail: { label: 'Retail' },

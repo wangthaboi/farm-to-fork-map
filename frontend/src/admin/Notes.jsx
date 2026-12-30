@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { bring, Fields, Notice, useAction, useForm, useLoad } from '../ui'
+import { AssistantUsage } from './AssistantUsage'
 
 const STATUS = { unchecked: { label: 'Not checked' }, checked: { label: 'Checked' }, hidden: { label: 'Hidden' } }
 const FIELDS = [
@@ -33,7 +34,7 @@ export function Notes() {
   return (
     <div className="space-y-6">
       <p className="max-w-2xl">The assistant answers farming questions only from these notes. Until a note is checked, its answer carries a warning. Hidden notes are never used.</p>
-      <p className="font-medium">{connections.assistant.on ? `Answers by OpenAI are on. Used today: ${connections.assistant.used} of ${connections.assistant.limit}.` : 'Answers by OpenAI are off: add OPENAI_API_KEY to the settings file. The assistant still finds listings, people and prices.'}</p>
+      <p className="font-medium">{connections.assistant.provider === 'ask_kisan' ? `Answers by Ask Kisan AI are on. Used today: ${connections.assistant.used} of ${connections.assistant.limit}.` : connections.assistant.provider === 'openai' ? `Answers by OpenAI are on. Used today: ${connections.assistant.used} of ${connections.assistant.limit}.` : 'Answers are off: set ASK_KISAN_API_URL or OPENAI_API_KEY in the settings file. The assistant still finds listings, people and prices.'}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="btn" onClick={() => open({ status: 'checked' })}>Add a note</button>
         {!notes.some((n) => n.source_table !== 'team') && <button type="button" className="btn-quiet" disabled={busy} onClick={() => run(async () => { await api('/admin/knowledge/load', { method: 'POST' }); reload() }, 'Added. Please check them.')}>Load the 160 notes of Ask Kisan AI</button>}
@@ -54,6 +55,19 @@ export function Notes() {
           </span>
         </li>
       ))}</ul>
+    </div>
+  )
+}
+
+export function AssistantAdmin() {
+  const [sub, setSub] = useState('usage')
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Assistant sections">
+        <button type="button" role="tab" aria-selected={sub === 'usage'} className={`tab ${sub === 'usage' ? 'on' : ''}`} onClick={() => setSub('usage')}>Usage</button>
+        <button type="button" role="tab" aria-selected={sub === 'notes'} className={`tab ${sub === 'notes' ? 'on' : ''}`} onClick={() => setSub('notes')}>Notes</button>
+      </div>
+      {sub === 'usage' ? <AssistantUsage /> : <Notes />}
     </div>
   )
 }

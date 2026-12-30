@@ -231,21 +231,19 @@ def test_two_senders_never_send_an_email_twice(admin, monkeypatch):
 
 
 def test_accounts(visitor, admin, join):
-    spaced = {"email": "spaced@example.com", "password": " kept as typed "}
-    assert visitor.post("/api/register", json=spaced | {"name": "S", "role": "consumer"}).status_code == 201
+    spaced = {"email": "spaced@example.com", "password": " KeptAsTyped1! "}
+    assert visitor.post("/api/register", json=spaced | {"name": "S", "role": "consumer", "phone": "9800000000"}).status_code == 201
     assert visitor.post("/api/login", json=spaced).status_code == 200
     visitor.post("/api/logout")
     buyer = join("business")
     assert buyer.get("/api/me").json()["role"] == "business"
     assert visitor.get("/api/me").json() is None
-    assert visitor.post("/api/register", json={"email": "x@example.com", "password": "long-password", "name": "x", "role": "admin"}).status_code == 422
-    assert visitor.post("/api/register", json={"email": "BUSINESS@example.com", "password": "long-password", "name": "x", "role": "business"}).status_code == 409
+    assert visitor.post("/api/register", json={"email": "x@example.com", "password": "Long-Password1!", "name": "x", "role": "admin", "phone": "9800000000"}).status_code == 403
+    assert visitor.post("/api/register", json={"email": "BUSINESS@example.com", "password": "Long-Password1!", "name": "x", "role": "business", "phone": "9800000000"}).status_code == 409
     assert visitor.post("/api/login", json={"email": "business@example.com", "password": "wrong"}).status_code == 401
-    cookie = visitor.post("/api/login", json={"email": "business@example.com", "password": "long-password"}).headers["set-cookie"].lower()
+    cookie = visitor.post("/api/login", json={"email": "business@example.com", "password": "Long-Password1!"}).headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
-    new = admin.post(f"/api/admin/users/{buyer.user_id}/password").json()["password"]
-    assert buyer.get("/api/me").json() is None
-    assert buyer.post("/api/login", json={"email": "business@example.com", "password": new}).status_code == 200
+    assert admin.post(f"/api/admin/users/{buyer.user_id}/password").json() == {"sent": True}
     admin.put(f"/api/admin/users/{buyer.user_id}", json={"active": False})
     assert buyer.get("/api/me").json() is None
-    assert buyer.post("/api/login", json={"email": "business@example.com", "password": new}).status_code == 401
+    assert buyer.post("/api/login", json={"email": "business@example.com", "password": "Long-Password1!"}).status_code == 401
