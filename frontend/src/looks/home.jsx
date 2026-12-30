@@ -36,8 +36,10 @@ export function useToday() {
 /** Real listings and requirements, newest first. */
 export function useFresh() {
   const { data } = useLoad(() => Promise.all([api('/listings'), api('/requirements')]))
-  const [listings, needs] = data ?? [[], []]
-  return { shown: listings.filter((x) => x.availability === 'available').slice(0, 4), needs: needs.slice(0, 4) }
+  const [listings, needs] = Array.isArray(data) ? data : [[], []]
+  const safeListings = Array.isArray(listings) ? listings : []
+  const safeNeeds = Array.isArray(needs) ? needs : []
+  return { shown: safeListings.filter((x) => x.availability === 'available').slice(0, 4), needs: safeNeeds.slice(0, 4) }
 }
 
 export const ROLES = {

@@ -32,4 +32,5 @@ backend/tests/
 backend/.pytest_cache/
 **/*.pem
 **/*.key
+**/.wrangler/
 **/.DS_Store

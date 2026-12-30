@@ -44,9 +44,11 @@ export async function api(path, { method = 'GET', body, quiet = false } = {}) {
     body: isFile ? body : body && JSON.stringify(body),
   }).catch(() => { throw new Problem('No connection. Check your internet and try again.') })
   if (response.status === 204) return null
-  const data = await response.json().catch(() => null)
+  const isJson = (response.headers.get('content-type') || '').includes('application/json')
+  const data = isJson ? await response.json().catch(() => null) : null
   // Only when a page loads: a refused save, or a check on a timer (quiet), keeps what was typed on the screen.
   if (response.status === 401 && method === 'GET' && !quiet) window.dispatchEvent(new Event('signed-out'))
   if (!response.ok) throw new Problem(response.status === 429 ? 'Too many tries. Please wait a little.' : response.status === 405 ? 'The site has just been updated. Please try again later.' /* new pages, older server */ : explain(data?.detail))
+  if (!isJson) throw new Problem('Something went wrong. Please try again.')
   return data
 }
