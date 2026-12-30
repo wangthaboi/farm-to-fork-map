@@ -7,13 +7,21 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 load_dotenv(BACKEND_DIR / ".env")
 
-DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{(BACKEND_DIR / 'data.db').as_posix()}"
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is required (set your Supabase PostgreSQL connection string in backend/.env)")
 # A database file with "demo" in its name holds made-up records, and every page says so.
 IS_DEMO = "demo" in DATABASE_URL.rsplit("/", 1)[-1]
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or BACKEND_DIR / "uploads")
 CACHE_DIR = Path(os.getenv("CACHE_DIR") or BACKEND_DIR / "cache")
 SITE_URL = (os.getenv("SITE_URL") or "http://localhost:8000").rstrip("/")
 COOKIE_SECURE = SITE_URL.startswith("https://")
+
+# Supabase Storage (S3-compatible API; backend-only, never expose keys to the frontend).
+S3_ENDPOINT_URL = (os.getenv("S3_ENDPOINT_URL") or "").strip().rstrip("/")
+S3_REGION = (os.getenv("S3_REGION") or "ap-southeast-1").strip()
+S3_BUCKET = (os.getenv("S3_BUCKET") or "photos").strip()
+S3_ACCESS_KEY_ID = (os.getenv("S3_ACCESS_KEY_ID") or "").strip()
+S3_SECRET_ACCESS_KEY = (os.getenv("S3_SECRET_ACCESS_KEY") or "").strip()
 
 ORS_API_KEY = os.getenv("ORS_API_KEY", "")
 DATA_GOV_API_KEY = os.getenv("DATA_GOV_API_KEY", "")

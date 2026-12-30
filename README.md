@@ -127,7 +127,7 @@ Copy `backend/.env.example` to `backend/.env`, fill in what you have, and restar
 
 ## Use Supabase for the database
 
-While `DATABASE_URL` is blank, the site uses the file `backend/data.db`. To move to Supabase:
+Set `DATABASE_URL` in `backend/.env` to your Supabase PostgreSQL connection string. To set up Supabase:
 
 1. Make a new, empty project on supabase.com. It cannot be the one ASK_KISAN uses: both have tables named `districts` and `vector_embeddings`.
 2. Close the site, then write everything it holds into one file. In `backend`:
@@ -141,7 +141,7 @@ While `DATABASE_URL` is blank, the site uses the file `backend/data.db`. To move
 4. In Supabase, click **Connect** and copy the **Session pooler** address into `DATABASE_URL` in `backend/.env`, as the example there shows. Start the site.
 5. If you used `supabase.sql`, create your administrator now (step 2 at the top).
 
-Every table is closed to Supabase's public web address, so only this site's server can read them. Uploaded photos stay in `backend/uploads`.
+Every table is closed to Supabase's public web address, so only this site's server can read them. Uploaded photos are compressed to WebP and stored in a Supabase Storage bucket (`S3_*` settings in `backend/.env`).
 
 After adding a migration, make `supabase.sql` again. In `backend`, with no `fresh.db` left from before:
 
@@ -157,7 +157,7 @@ $env:DATABASE_URL = "sqlite:///fresh.db"; .venv\Scripts\python -m app.supabase_s
 - Database: use Supabase, as described above.
 - Run **one** worker. Alerts, mandi prices and GPS clean-up run inside it.
 - Behind a proxy, let it send `X-Forwarded-For`, or every visitor shares one rate limit. If it runs on another machine, also start the site with `--host 0.0.0.0 --forwarded-allow-ips=ITS-ADDRESS` and let the firewall accept only that machine.
-- Back up the database (`backend/data.db`, or Supabase: its free plan makes no backups for you to restore) and `backend/uploads` every day.
+- Back up the Supabase database every day (its free plan makes no backups for you to restore).
 - **Map:** streets come from OpenFreeMap and hills from Mapterhorn. Both are free, also for commercial use, but promise no uptime. If they are down, lists and profiles still work.
 - Hill pictures are shrunk and kept in `backend/cache`. It can grow to about 2 GB; it is safe to delete.
 - **Weather:** Open-Meteo is free for non-commercial use only. Buy its plan or change `backend/app/jobs/weather.py` before you earn from the site.
@@ -178,7 +178,7 @@ The build fails if a public phrase lacks a Nepali, Hindi or Bengali translation 
 ## What stays off GitHub
 
 `.gitignore` leaves out your keys (`backend/.env`), every database, uploaded photos, the hill pictures, installed packages, the built pages and the notes of the design tools.
-A fresh copy therefore starts empty: follow the steps at the top, and move `backend/data.db`, `backend/uploads` and `backend/.env` over yourself, never through GitHub.
+A fresh copy therefore starts without secrets: follow the steps at the top, and copy `backend/.env` over yourself, never through GitHub.
 
 ## Later
 

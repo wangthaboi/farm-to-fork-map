@@ -1,6 +1,7 @@
 // The team's marketplace work. English only, like the rest of the admin area.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { photoUrl } from '../components/Market'
 import { api } from '../api'
 import ListingForm from '../components/ListingForm'
 import { moment, useI18n } from '../i18n'
@@ -43,7 +44,7 @@ function ListingReview({ item, onDone }) {
           <tbody>{keys.map((k) => <tr key={k}><td>{LISTING[k]}</td>{after && <td>{words(k, item[k])}</td>}<td className="font-medium">{words(k, (after ?? item)[k])}</td></tr>)}</tbody>
         </table></div>
       )}
-      {photos.length > 0 && <ul className="mt-3 flex flex-wrap gap-3">{photos.map((p) => <li key={p.id}><img className="h-28 w-28 rounded-xl object-cover" src={`/media/${p.filename}`} alt={p.caption || 'New photo'} /></li>)}</ul>}
+      {photos.length > 0 && <ul className="mt-3 flex flex-wrap gap-3">{photos.map((p) => <li key={p.id}><img className="h-28 w-28 rounded-xl object-cover" src={photoUrl(p)} alt={p.caption || 'New photo'} /></li>)}</ul>}
       {!keys.length && !photos.length && <p className="mt-2">No text was changed.</p>}
       <Decide yes="Approve and publish" onDone={onDone} send={(approve, note) => api(`/admin/listings/${item.id}/review`, { method: 'POST', body: { token: item.review_token, approve, note } })} />
     </>

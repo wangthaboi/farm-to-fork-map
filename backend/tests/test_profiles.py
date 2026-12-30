@@ -3,8 +3,6 @@ import io
 from conftest import DARJEELING, GANGTOK, KALIMPONG
 from PIL import Image
 
-from app.config import UPLOAD_DIR
-
 
 def names(client):
     return [p["name"] for p in client.get("/api/profiles").json()]
@@ -82,7 +80,7 @@ def test_who_can_add_profiles(join, body):
     assert join("business").post("/api/my/profiles", json=body(type="wholesaler")).json()["status"] == "pending"
 
 
-def test_photos_lose_location_data_and_wait_for_approval(visitor, admin, join, body):
+def test_photos_lose_location_data_and_wait_for_approval(visitor, admin, join, body, fake_s3_storage):
     producer = join("producer")
     pid = producer.post("/api/my/profiles", json=body()).json()["id"]
     token = producer.get("/api/my/profiles").json()[0]["review_token"]
@@ -95,7 +93,10 @@ def test_photos_lose_location_data_and_wait_for_approval(visitor, admin, join, b
     Image.new("RGB", (2400, 1200), "green").save(raw, "JPEG", exif=exif)
     assert b"SecretCamera" in raw.getvalue()
     photo = producer.post(f"/api/profiles/{pid}/photos", files={"file": ("x.jpg", raw.getvalue())}).json()
-    saved = (UPLOAD_DIR / photo["filename"]).read_bytes()
+    assert photo["filename"].endswith(".webp")
+    assert photo["url"].endswith(f"/photos/{photo['filename']}")
+    saved, content_type = fake_s3_storage[photo["filename"]]
+    assert content_type == "image/webp"
     assert b"SecretCamera" not in saved and not Image.open(io.BytesIO(saved)).getexif()
     assert Image.open(io.BytesIO(saved)).size == (1600, 800)
 
@@ -107,7 +108,7 @@ def test_photos_lose_location_data_and_wait_for_approval(visitor, admin, join, b
     assert producer.post(f"/api/profiles/{pid}/photos", files={"file": ("x.jpg", b"<script>")}).status_code == 422
     assert join("producer", "b@example.com").delete(f"/api/photos/{photo['id']}").status_code == 404
     assert producer.delete(f"/api/photos/{photo['id']}").status_code == 204
-    assert not (UPLOAD_DIR / photo["filename"]).exists()
+    assert photo["filename"] not in fake_s3_storage
 
 
 def test_nearby_is_sorted_and_split(visitor, admin, body):

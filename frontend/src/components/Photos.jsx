@@ -1,4 +1,5 @@
 import { api } from '../api'
+import { photoUrl } from './Market'
 import { useI18n } from '../i18n'
 import { Notice, useAction } from '../ui'
 
@@ -21,7 +22,7 @@ export default function Photos({ photos, path, onChange }) {
       <ul className="flex flex-wrap gap-3">
         {photos.map((p) => (
           <li key={p.id} className="space-y-1">
-            <img src={`/media/${p.filename}`} alt="" className="h-24 w-32 rounded-lg object-cover" />
+            <img src={photoUrl(p)} alt="" className="h-24 w-32 rounded-lg object-cover" />
             {!p.approved && <span className="tag">{t('Waiting for approval')}</span>}
             <button type="button" className="link block text-sm" disabled={busy} onClick={() => run(async () => { await api(`/photos/${p.id}`, { method: 'DELETE' }); await onChange() })}>{t('Remove')}</button>
           </li>

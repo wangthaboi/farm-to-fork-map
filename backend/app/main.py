@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
@@ -15,7 +14,7 @@ from app.api import (
     account, admin, analysis, assistant, clusters, groups, hills, insights, intelligence, market, moderation, public, reports, transport, trips,
 )
 from app.auth import Db, limiter
-from app.config import FRONTEND_DIR, SITE_URL, UPLOAD_DIR
+from app.config import FRONTEND_DIR, SITE_URL
 from app.db import SessionLocal
 from app.jobs import hourly
 from app.models import Profile
@@ -64,9 +63,6 @@ for module in (public, account, market, groups, trips, insights, intelligence, a
     app.include_router(module.router)
 for module in (clusters, transport):
     app.include_router(module.team)
-
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=UPLOAD_DIR), name="media")
 
 
 @app.get("/health")

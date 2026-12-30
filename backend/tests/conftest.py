@@ -5,23 +5,25 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-# Set before the app is imported: tests never touch the real database, uploads or keys.
+# Set before the app is imported: tests never touch the real database, storage or keys.
 _folder = tempfile.mkdtemp(prefix="f2f-test-")
 # With TEST_DATABASE_URL, the address of any Postgres server, the tests use two databases of their own there and remove them afterwards.
 SERVER = os.getenv("TEST_DATABASE_URL")
 NAME = f"f2f_test_{os.getpid()}"
 os.environ |= {
-    "DATABASE_URL": re.sub(r"/[^/?]*(\?|$)", rf"/{NAME}\1", SERVER, count=1) if SERVER else f"sqlite:///{_folder}/test.db".replace("\\", "/"), "UPLOAD_DIR": f"{_folder}/uploads", "CACHE_DIR": f"{_folder}/cache",
+    "DATABASE_URL": re.sub(r"/[^/?]*(\?|$)", rf"/{NAME}\1", SERVER, count=1) if SERVER else f"sqlite:///{_folder}/test.db".replace("\\", "/"), "CACHE_DIR": f"{_folder}/cache",
     "SITE_URL": "http://testserver", "ORS_API_KEY": "", "DATA_GOV_API_KEY": "", "SMTP_HOST": "", "OPENAI_API_KEY": "",
     "ASK_KISAN_API_URL": "", "ASK_KISAN_SERVICE_KEY": "",
     "SUPABASE_URL": "", "SUPABASE_PUBLISHABLE_KEY": "", "RECAPTCHA_SECRET_KEY": "",
+    "S3_ENDPOINT_URL": "", "S3_REGION": "ap-southeast-1", "S3_BUCKET": "photos",
+    "S3_ACCESS_KEY_ID": "", "S3_SECRET_ACCESS_KEY": "",
 }
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url
 
-from app import seed, supabase_auth
+from app import seed, supabase_auth, supabase_storage
 from app.auth import limiter
 from app.db import engine
 from app.jobs import hourly
@@ -118,6 +120,23 @@ def fake_supabase_auth(monkeypatch):
     monkeypatch.setattr(supabase_auth, "recover_password", recover_password)
     monkeypatch.setattr(supabase_auth, "verify_jwt", verify_jwt)
     return {"users": users, "tokens": tokens, "refreshes": refreshes, "recoveries": recoveries, "make_session": make_session}
+
+
+@pytest.fixture(autouse=True)
+def fake_s3_storage(monkeypatch):
+    """In-memory stand-in for Supabase Storage so tests stay fast and completely offline."""
+    store: dict[str, tuple[bytes, str]] = {}
+
+    def upload_photo(filename: str, data: bytes, content_type: str) -> None:
+        supabase_storage.validate_filename(filename)
+        store[filename] = (data, content_type)
+
+    def delete_photo(filename: str) -> None:
+        store.pop(filename, None)
+
+    monkeypatch.setattr(supabase_storage, "upload_photo", upload_photo)
+    monkeypatch.setattr(supabase_storage, "delete_photo", delete_photo)
+    return store
 
 
 @pytest.fixture(autouse=True)

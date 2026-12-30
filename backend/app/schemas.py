@@ -8,8 +8,9 @@ import re
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field, model_validator
 
+from app import supabase_storage
 from app.models import today
 
 ProfileType = Literal[
@@ -279,6 +280,11 @@ class PhotoOut(Out):
     filename: str
     caption: str | None
     approved: bool
+
+    @computed_field
+    @property
+    def url(self) -> str:
+        return supabase_storage.public_url(self.filename)
 
 
 class OwnerProfileOut(ProfileOut):
