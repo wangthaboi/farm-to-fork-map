@@ -6,8 +6,9 @@ import { local, tab, unsaved } from './store'
 // ?look=paper or ?look=green shows a design in this browser tab only; ?look=off ends that.
 const LOOKS = ['green', 'paper']
 const page = document.documentElement
-let given = page.dataset.look ?? ''
-local.set('design', given)
+const serverLook = LOOKS.includes(page.dataset.look) ? page.dataset.look : ''
+let given = serverLook || (LOOKS.includes(local.get('design')) ? local.get('design') : '')
+if (serverLook) local.set('design', serverLook)
 const here = new URL(window.location.href)
 const asked = here.searchParams.get('look')
 if (asked) {
@@ -17,8 +18,22 @@ if (asked) {
   window.history.replaceState(null, '', here)
 }
 export const preview = LOOKS.includes(asked || tab.get('look')) ? asked || tab.get('look') : null
-export const look = preview ?? (LOOKS.includes(page.dataset.look) ? page.dataset.look : 'green')
+export const look = preview ?? (LOOKS.includes(given) ? given : 'green')
 page.dataset.look = look
+
+/** Store the active design locally so static hosting (without server HTML injection) remembers it. */
+export function saveLook(next) {
+  if (LOOKS.includes(next)) local.set('design', next)
+}
+
+/** Sync the active design from /api/overview on static hosts; reloads once if it differs from what is loaded. */
+export function rememberLook(next) {
+  if (!LOOKS.includes(next)) return
+  local.set('design', next)
+  if (preview || next === look || unsaved.size || typing() || window.location.pathname.startsWith('/account')) return
+  given = next
+  window.location.reload()
+}
 
 // A visitor downloads the design in use, never both.
 export const design = look === 'paper' ? import('./looks/paper') : import('./looks/green')

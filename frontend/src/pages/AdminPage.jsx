@@ -14,6 +14,7 @@ import { routeMap } from '../components/SupplyChain'
 import Track from '../components/Track'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
+import { saveLook } from '../look'
 import SmallMap from '../map/SmallMap'
 import { DEAL_STATUS, LEVELS, MODES, ROLES, STOPS, TYPES, UNITS, asOptions } from '../options'
 import { bring, districtFile, Fields, inDistrict, mayLeave, Notice, SignOutButton, useAction, useForm, useLoad, useUnsaved } from '../ui'
@@ -345,7 +346,7 @@ function Design({ now }) {
   const { run, busy, error } = useAction()
   const [pressed, setPressed] = useState('')
   // The design is fixed when a page loads, so load this one again. look=off also ends a preview in this tab.
-  const use = (key) => { setPressed(key); if (mayLeave()) run(async () => { await api('/admin/connections/look', { method: 'PUT', body: { look: key } }); window.location.assign('/admin?look=off#Settings') }) }
+  const use = (key) => { setPressed(key); if (mayLeave()) run(async () => { await api('/admin/connections/look', { method: 'PUT', body: { look: key } }); saveLook(key); window.location.assign('/admin?look=off#Settings') }) }
   return (
     <section className="card space-y-4"><h2>Design</h2>
       <p className="muted max-w-2xl">Two designs are saved here, and you can change between them at any time. Records, prices, accounts and words stay as they are.</p>

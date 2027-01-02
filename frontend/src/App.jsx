@@ -9,7 +9,7 @@ import { cookieChoice } from './cookies'
 import { keepDrafts, signedInAs, signInPath } from './drafts'
 import { I18nProvider, useI18n } from './i18n'
 import { Icon } from './icons'
-import { preview, setDark, useDark } from './look'
+import { preview, rememberLook, setDark, useDark } from './look'
 import { unsaved } from './store'
 import { Loading, logOut, mayLeave, Notice, useAction, useLoad } from './ui'
 
@@ -115,6 +115,7 @@ export default function App() {
   const { data: notices } = useLoad(() => (user && user.role !== 'admin' ? api('/my/notices') : Promise.resolve([])), [user?.id, pathname])
   const news = !!notices?.some((x) => x.new)
   const { data: overview } = useLoad(() => api('/overview'))
+  useEffect(() => { if (overview?.look) rememberLook(overview.look) }, [overview?.look])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
     const ended = () => { keepDrafts(); reload() }
