@@ -10,7 +10,7 @@ from app.jobs.mandi import price_label
 from app.jobs.weather import weather_for
 from app.models import Commodity, District, Driver, Event, Listing, Price, Product, Profile, Requirement, Route, SoilTest, now
 from app.schemas import PRODUCER_TYPES, DriverOut, PhotoOut, ProfileOut, SearchIn, SoilOut
-from app.services import PUBLIC_NEED, distance_km, find, route_out
+from app.services import PUBLIC_NEED, distance_km, find, route_out, setting
 from app.understand import understand
 
 router = APIRouter(prefix="/api")
@@ -82,11 +82,12 @@ def read_search(request: Request, db: Db, q: str = Query(max_length=200)):
 
 @router.get("/overview")
 def overview(db: Db):
-    """Real counts for the homepage. Zero is shown as zero."""
+    """Real counts for the homepage (zero is shown as zero), and the design in use, which the development server reads."""
     live = Profile.status == "published"
     count = lambda *where: db.scalar(select(func.count()).select_from(Profile).where(live, *where))  # noqa: E731
     return {
         "demo": IS_DEMO,
+        "look": setting(db, "look") or "green",
         "producers": count(Profile.type.in_(PRODUCER_TYPES)),
         "businesses": count(Profile.type.not_in(PRODUCER_TYPES)),
         "districts": db.scalar(select(func.count(func.distinct(Profile.district_id))).where(live)),

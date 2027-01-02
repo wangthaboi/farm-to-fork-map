@@ -17,6 +17,9 @@ router = APIRouter(prefix="/api")
 
 ANON_COOKIE = "ask_kisan_demo_anon" if IS_DEMO else "f2f_anon_id"
 ANON_COOKIE_MAX_AGE = 90 * 86400
+# The cookie notice writes the visitor's choice here (frontend/src/cookies.js): "functional" or "statistics".
+CHOICE_COOKIE = "f2f_cookies"
+NO_COOKIE = "no-cookie"  # stands for every visitor who did not allow the statistics cookie
 
 
 def _usage_mode(reply: dict) -> str:
@@ -38,6 +41,7 @@ def ask(
     db: Db,
     user: Visitor,
     anon_cookie: Annotated[str | None, Cookie(alias=ANON_COOKIE)] = None,
+    choice: Annotated[str | None, Cookie(alias=CHOICE_COOKIE)] = None,
 ):
     page = assistant.page_facts(db, asked.page)
     meant = assistant.meaning(db, asked.question, page, asked.history)
@@ -56,6 +60,10 @@ def ask(
         user_role = user.role
         if clean_loc and user.location != clean_loc:
             user.location = clean_loc
+    elif choice != "statistics":
+        visitor_key, user_id, user_role = NO_COOKIE, None, "visitor"
+        if anon_cookie:
+            response.delete_cookie(ANON_COOKIE)
     else:
         raw_anon = (anon_cookie or "").strip()
         if not raw_anon or len(raw_anon) > 128:
@@ -85,3 +93,9 @@ def ask(
     db.commit()
 
     return {"meant": meant, "found": found, "draft": draft_item, **reply}
+
+
+@router.delete("/assistant/visitor", status_code=204)
+def forget_visitor(response: Response):
+    """The visitor no longer allows statistics. Scripts cannot remove this cookie, so the page asks here."""
+    response.delete_cookie(ANON_COOKIE)

@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { QUESTIONS } from '../../components/Assistant'
-import { ListingCard } from '../../components/Market'
+import { ListingCard, Pick } from '../../components/Market'
 import { PriceTag } from '../../components/Prices'
 import { Need } from '../../components/Requirements'
-import { CROPS } from '../../data/crops'
+import { drawing } from '../../crops'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../icons'
-import { cropPath, PLACES, ROLES, sky, useCounts, useFresh, useRoles, useToday } from '../home'
+import { cropPath, PLACES, ROLES, sky, useCounts, useFresh, useProduce, useRoles, useToday } from '../home'
 import { Crop, Drawing } from './crops'
 
 // Class names start with n- (notebook), so no rule of the green design reaches them.
@@ -76,11 +76,12 @@ function Today() {
 
 function Shelf() {
   const { t } = useI18n()
+  const { shown, row, arrows, pick } = useProduce()
   return (
     <section className="n-sec">
       <div className="n-cols n-spread">
-        <h2 className="big">{t('What do you want to buy?')}</h2>
-        <ul>{Object.entries(CROPS).map(([key, crop]) => <li key={key} className={`n-${key}`}><Link to={cropPath(key, crop.label)}><Crop name={key} big /><b>{t(crop.label)}</b></Link></li>)}</ul>
+        <div className="shelf-head"><h2 className="big">{t('What do you want to buy?')}</h2><Pick {...pick} />{arrows.before}{arrows.after}</div>
+        <ul {...row} className="sideways">{shown.map(({ name }) => <li key={name}><Link to={cropPath(name)}><Crop name={drawing(name)} big /><b>{t(name)}</b></Link></li>)}</ul>
       </div>
     </section>
   )

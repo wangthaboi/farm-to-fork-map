@@ -1,11 +1,12 @@
 import { lazy, useSyncExternalStore } from 'react'
-import { local, tab } from './store'
+import { typing } from './drafts'
+import { local, tab, unsaved } from './store'
 
 // The site has two complete designs. The server writes the chosen one into <html data-look>.
 // ?look=paper or ?look=green shows a design in this browser tab only; ?look=off ends that.
 const LOOKS = ['green', 'paper']
 const page = document.documentElement
-const given = page.dataset.look ?? ''
+let given = page.dataset.look ?? ''
 local.set('design', given)
 const here = new URL(window.location.href)
 const asked = here.searchParams.get('look')
@@ -39,12 +40,16 @@ export function setDark(dark) {
   local.set('theme', dark ? 'dark' : 'light')
   show(dark)
 }
-window.addEventListener('storage', (e) => { if (e.key === 'theme') show(e.newValue === 'dark') }) // another tab changed it
-// The Back button can show a page as it was left, before a change of design or of light and dark.
-window.addEventListener('pageshow', (e) => {
-  if (!e.persisted) return
-  if (local.get('design') === given) show(local.get('theme') === 'dark')
-  else window.location.reload()
-})
+// Another tab can change the design or light and dark, and the Back button can show a page as it was left before such a change.
+// A page with a new design loads again, once, when it is looked at. One that previews a design, or holds unsaved words, stays as it is.
+function follow() {
+  const now = local.get('design')
+  if (preview || !now || now === given || document.hidden || unsaved.size || typing() || window.location.pathname.startsWith('/account')) return
+  given = now
+  window.location.reload()
+}
+window.addEventListener('storage', (e) => { if (e.key === 'theme') show(e.newValue === 'dark'); if (e.key === 'design') follow() })
+document.addEventListener('visibilitychange', follow)
+window.addEventListener('pageshow', (e) => { if (e.persisted) { show(local.get('theme') === 'dark'); follow() } })
 const watch = (tell) => { watching.add(tell); return () => watching.delete(tell) }
 export const useDark = () => useSyncExternalStore(watch, () => page.dataset.theme === 'dark')

@@ -4,7 +4,8 @@ import { MapMarker, MapRoute, MarkerContent, RouteProgress, useMap } from '@/com
 import { useI18n } from '../i18n'
 import { useDark } from '../look'
 import { COLOURS, mapColours } from './style'
-import { calm, useHills } from './Engine'
+import { calm, glide } from './camera'
+import { useHills } from './Engine'
 
 const DRAW_MS = 2600
 const inOut = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2)
@@ -38,6 +39,9 @@ export default function ChainOnMap({ chain, room }) {
   const [progress, setProgress] = useState(0)
   const { path, middle, stops, left } = chain
   const opened = useRef(false)
+  // A new crop starts from nothing in its very first picture. Reset any later, its whole route and all its names would flash up first.
+  const [shown, setShown] = useState(chain)
+  if (shown !== chain) { setShown(chain); setProgress(calm() && !waiting ? 1 : 0) }
   const spots = useMemo(() => {
     const steps = path.slice(1).map((p, i) => Math.hypot((p[0] - path[i][0]) * 0.89, p[1] - path[i][1]))
     const total = steps.reduce((a, b) => a + b, 0)
@@ -49,12 +53,11 @@ export default function ChainOnMap({ chain, room }) {
   useEffect(() => {
     const xs = path.map((p) => p[0]), ys = path.map((p) => p[1])
     const box = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
-    const frame = (duration) => {
+    const frame = (ms) => {
       const { pitch, bearing, zoom, ...padding } = room(map.getContainer(), chain)
       // The padding stays on the map, so turning it spins the hills around the route and not around the middle of the page.
-      map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 })
-      const camera = map.cameraForBounds(box, { padding, bearing, pitch })
-      if (camera) map.easeTo({ center: [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2], padding, zoom: camera.zoom + zoom, pitch, bearing, duration, easing: inOut })
+      const camera = map.cameraForBounds(box, { padding, bearing, pitch, absolutePadding: true })
+      if (camera) glide(map, { center: [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2], padding, zoom: camera.zoom + zoom, pitch, bearing }, { ms, easing: inOut })
     }
     frame(calm() || !opened.current ? 0 : 1600)
     // A phone turned sideways, or a resized window, needs the route framed again.
@@ -67,7 +70,6 @@ export default function ChainOnMap({ chain, room }) {
   useEffect(() => {
     if (waiting) return
     if (calm()) { setProgress(1); return }
-    setProgress(0)
     let frame, start
     const tick = (now) => {
       start ??= now

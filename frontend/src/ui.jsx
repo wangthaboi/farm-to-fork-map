@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from 'react'
 import { api, LABELS } from './api'
+import { dropDrafts, keepDrafts, keeps, signInPath, useKept } from './drafts'
 import { useI18n } from './i18n'
 import { Icon } from './icons'
 import { MONTHS } from './options'
+import { unsaved } from './store'
 
 /** Load something when the page opens (and again on reload()). */
 export function useLoad(load, deps = []) {
@@ -33,38 +35,36 @@ export function useAction() {
   return { ...state, run }
 }
 
-// Forms on the screen that hold something typed and not saved: id -> the question to ask.
-const unsaved = new Map()
-/** Ask before anything that would throw away what was typed. sending: the id of the form being sent, which does not count. */
-export const mayLeave = (sending) => {
-  const questions = [...unsaved].filter(([id]) => id !== sending)
-  return !questions.length || window.confirm(questions[0][1])
+/** Ask before anything that would throw away what was typed. sending: the id of the form being sent, which does not count. signingIn: named forms are kept. */
+export const mayLeave = (sending, signingIn) => {
+  const open = [...unsaved].find(([id, form]) => id !== sending && !(signingIn && form.name))
+  return !open || window.confirm(open[1].ask)
 }
 window.addEventListener('beforeunload', (e) => { if (unsaved.size) e.preventDefault() })
 // Links to other pages of the site. Before React sees the click, so that it can be stopped.
 document.addEventListener('click', (e) => {
   const link = e.target.closest?.('a[href]')
   if (!link || link.target || link.hasAttribute('download') || e.ctrlKey || e.metaKey || e.shiftKey || link.origin !== location.origin || link.getAttribute('href').startsWith('#')) return
-  if (!mayLeave()) { e.preventDefault(); e.stopPropagation() }
+  const signingIn = link.pathname === '/account' && (link.search.includes('next=') || /^\/account\b/i.test(location.pathname)) // the account page needs no address to come back to
+  if (!mayLeave(null, signingIn)) { e.preventDefault(); e.stopPropagation() } else if (signingIn) { keepDrafts(); unsaved.clear() }
 }, true)
 
-/** Mark something typed as not saved while it differs from start. Returns its id. */
-export function useUnsaved(value, start) {
+/** Mark something typed as not saved while it differs from start. name: it is kept when its writer has to sign in. Returns its id. */
+export function useUnsaved(value, start, name) {
   const { t } = useI18n()
   const id = useId()
   const changed = value != null && JSON.stringify(value) !== JSON.stringify(start)
   useEffect(() => {
-    if (changed) unsaved.set(id, t('What you typed is not saved. Leave it?'))
+    if (changed) unsaved.set(id, { ask: t('What you typed is not saved. Leave it?'), name })
     return () => { unsaved.delete(id) }
   }, [changed, t('What you typed is not saved. Leave it?')])
   return id
 }
 
-/** A form's contents: [form, setForm, open, setSaved]. open(row) starts afresh, open(null) closes it, setSaved(form) marks that much as saved. */
-export function useForm(first = null) {
-  const [form, setForm] = useState(first)
-  const [start, setStart] = useState(first)
-  useUnsaved(form, start)
+/** A form's contents: [form, setForm, open, setSaved]. open(row) starts afresh, open(null) closes it, setSaved(form) marks that much as saved. name: see useKept. */
+export function useForm(first = null, name) {
+  const [form, setForm, start, setStart] = useKept(name, first)
+  useUnsaved(form, start, keeps(name))
   return [form, setForm, (value) => { setForm(value); setStart(value) }, setStart]
 }
 
@@ -81,7 +81,7 @@ export function Notice({ error, done }) {
   const { t } = useI18n()
   return (
     <div aria-live="polite" className="empty:absolute">
-      {error && <p className="flex gap-2 rounded-xl bg-bad-ground px-4 py-3 text-sm font-medium text-bad"><Icon name="alert" size={18} />{t(error)}</p>}
+      {error && <p className="flex gap-2 rounded-xl bg-bad-ground px-4 py-3 text-sm font-medium text-bad"><Icon name="alert" size={18} /><span>{t(error)}{error === 'Please sign in' && <>. <a className="link in-text" href={signInPath()}>{t('Sign in')}</a></>}</span></p>}
       {done && <p className="flex gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-medium"><Icon name="check" size={18} />{t(done)}</p>}
     </div>
   )
@@ -92,9 +92,19 @@ export function Loading({ error }) {
   return <div className="page loading">{error ? <Notice error={error} /> : <p className="muted">{t('Loading…')}</p>}</div>
 }
 
-export function SignOutButton({ onUser }) {
+/** Ends the session, and forgets what this browser kept for signing in. */
+export async function logOut(to) {
+  await api('/logout', { method: 'POST' })
+  dropDrafts()
+  unsaved.clear()
+  // The page opens afresh: what was typed or read must not wait in memory for the next person on this phone.
+  if (to) window.location.replace(to)
+  else window.location.reload()
+}
+
+export function SignOutButton() {
   const { t } = useI18n()
-  return <button type="button" className="btn-quiet" onClick={() => api('/logout', { method: 'POST' }).then(onUser)}>{t('Sign out')}</button>
+  return <button type="button" className="btn-quiet" onClick={() => mayLeave() && logOut()}>{t('Log out')}</button>
 }
 
 /** Whether a position lies in a district. True when we cannot tell. */

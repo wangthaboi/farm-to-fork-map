@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { signInPath } from '../components/Market'
 import Track from '../components/Track'
+import { signInPath, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { ORDER_STEPS } from '../options'
@@ -23,8 +23,8 @@ function Course({ status }) {
 
 function Conversation({ deal, onSent }) {
   const { t, money, quantity, date } = useI18n()
-  const [form, setForm] = useState({})
-  const [offering, setOffering] = useState(false)
+  const [form, setForm] = useKept('message', {})
+  const [offering, setOffering] = useKept('offering', false)
   const { run, busy, error } = useAction()
   const who = { you: 'You', team: 'AskKisan', buyer: 'Buyer', producer: 'Producer' }
   const send = async (e) => {
@@ -59,11 +59,11 @@ function Conversation({ deal, onSent }) {
 
 function Review({ deal, onDone }) {
   const { t, number } = useI18n()
-  const [form, setForm] = useState({ rating: 0 })
+  const [form, setForm] = useKept('review', { rating: 0 })
   const { run, busy, error } = useAction()
   if (deal.review) return <p>{t('You gave {n} of 5.', { n: number(deal.review.rating) })} {deal.review.status === 'pending' && t('It appears after our team checks it.')}</p>
   return (
-    <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`/deals/${deal.id}/review`, { method: 'POST', body: form }))) onDone() }}>
+    <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`/deals/${deal.id}/review`, { method: 'POST', body: form }))) { setForm({ rating: 0 }); onDone() } }}>
       <div role="radiogroup" aria-label={t('Your rating')} className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => <label key={n} className="star"><input type="radio" name="rating" required className="sr-only" checked={form.rating === n} onChange={() => setForm({ ...form, rating: n })} aria-label={t('{n} of 5', { n: number(n) })} /><Icon name="star" size={32} className={n <= form.rating ? 'fill-sun text-star' : 'text-muted-foreground'} /></label>)}
       </div>

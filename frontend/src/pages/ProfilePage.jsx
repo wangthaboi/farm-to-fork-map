@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Facilities, Herds, Trees } from '../components/Facilities'
 import { Mark } from '../components/Prices'
-import { ListingCard, SaveButton, Stars, Verified, photoUrl, signInPath, useMine } from '../components/Market'
+import { ListingCard, SaveButton, Stars, Verified, photoUrl, useMine } from '../components/Market'
 import SupplyChain from '../components/SupplyChain'
+import { signInPath, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { MONTHS, TYPES, UNITS } from '../options'
@@ -12,12 +12,17 @@ import { Fields, Loading, Notice, useAction, useLoad, useTitle } from '../ui'
 
 function Enquiry({ profile, user }) {
   const { t } = useI18n()
-  const { run, busy, error, done } = useAction()
-  const blank = { product: profile.products[0]?.name ?? null, unit: profile.products[0]?.unit ?? 'kg' }
-  const [form, setForm] = useState(blank)
   if (!user) {
     return <p className="text-sm">{t('Sign in to ask about price and quantity.')} <Link className="link in-text" to={signInPath(`/profiles/${profile.id}`)}>{t('Sign in or register')}</Link></p>
   }
+  return <EnquiryForm profile={profile} />
+}
+
+function EnquiryForm({ profile }) {
+  const { t } = useI18n()
+  const { run, busy, error, done } = useAction()
+  const blank = { product: profile.products[0]?.name ?? null, unit: profile.products[0]?.unit ?? 'kg' }
+  const [form, setForm] = useKept('enquiry', blank)
   const send = async (e) => {
     e.preventDefault()
     if (await run(() => api('/deals', { method: 'POST', body: { ...form, profile_id: profile.id } }), 'Enquiry sent. Our team will contact you. You can follow it in your dashboard.')) setForm(blank)

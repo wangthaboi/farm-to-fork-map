@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { api } from '../api'
 import { Crop, drawing } from '../crops'
+import { useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { FREQUENCY, asOptions } from '../options'
 import { Fields, Notice, useAction } from '../ui'
@@ -29,7 +29,7 @@ export function Need({ item, own, more, children }) {
 function QuoteForm({ need, profiles, offer, onDone }) {
   const { t, money, quantity } = useI18n()
   const { run, busy, error } = useAction()
-  const [form, setForm] = useState(() => ({ profile_id: profiles[0].id, quantity: need.quantity, price: need.target_price, delivery: false, ...offer }))
+  const [form, setForm] = useKept(`quote-${need.id}`, () => ({ profile_id: profiles[0].id, quantity: need.quantity, price: need.target_price, delivery: false, ...offer }))
   const send = async (e) => {
     e.preventDefault()
     if (await run(() => api(`/requirements/${need.id}/offers`, { method: 'POST', body: form }))) onDone()
@@ -58,7 +58,7 @@ const OFFER_STATUS = { pending: 'Our team is checking your quote', shared: 'The 
 /** One requirement with everything a producer can do about it. */
 export function NeedForProducer({ item, profiles, onChange }) {
   const { t, money, quantity } = useI18n()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useKept(`quote-open-${item.id}`, false)
   const mine = item.my_offers?.[0]
   const locked = mine && ['accepted', 'declined'].includes(mine.status)
   return (

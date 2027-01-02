@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { api } from '../api'
+import { useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { ANIMALS, FACILITIES } from '../options'
@@ -39,7 +39,7 @@ export function Facilities({ items }) {
 /** One facility on the dashboard. A new reading goes live at once, like the stock of a listing. */
 export function UsedForm({ f, onChange }) {
   const { t } = useI18n()
-  const [used, setUsed] = useState(f.used ?? '')
+  const [used, setUsed] = useKept(`used-${f.id}`, f.used ?? '')
   const { run, busy, error } = useAction()
   const changed = used !== '' && Number(used) !== f.used
   return (

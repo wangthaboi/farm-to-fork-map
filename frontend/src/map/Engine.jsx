@@ -4,12 +4,12 @@ import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { useDark } from '../look'
 import { mapFile, useLoad } from '../ui'
+import { calm, fly, glide, show, turnBy, zoomBy } from './camera'
 import { findStreets, mapStyle, recolour, TERRAIN } from './style'
 
 const INDIA = [[68, 6.5], [97.6, 37.3]]
 // Small or old phones start flat: the 3D surface costs them battery and data. One tap turns it on.
 const LIGHT_DEVICE = typeof navigator !== 'undefined' && (navigator.connection?.saveData || (navigator.deviceMemory ?? 8) < 4)
-export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** turntable: dragging turns and tilts the hills like a model on a table, and the page still scrolls normally over it. */
 const TURNTABLE = { dragPan: false, scrollZoom: false, touchPitch: false }
@@ -102,6 +102,7 @@ function Turntable() {
     let from = null, goal = null, frame = 0
     // Follows the hand with a little weight, and settles after it lets go.
     const follow = () => {
+      if (map.isMoving()) { frame = 0; return } // something else moves the camera now, such as a newly chosen crop
       const bearing = map.getBearing(), pitch = map.getPitch()
       const left = ((goal.bearing - bearing + 540) % 360) - 180, up = goal.pitch - pitch
       if (Math.abs(left) < 0.05 && Math.abs(up) < 0.05) { frame = 0; return }
@@ -109,14 +110,25 @@ function Turntable() {
       frame = requestAnimationFrame(follow)
     }
     const down = (e) => {
-      if (e.button || !e.isPrimary || e.target.closest('button, a')) return
+      if (!e.isPrimary) return up() // a second finger zooms, so the first one no longer turns
+      if (e.button || e.target.closest('button, a')) return
+      from = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }
+    }
+    // A plain press, or a finger that scrolls the page, leaves a glide alone. Only a real drag takes hold of the hills.
+    const hold = (e) => {
+      const x = Math.abs(e.clientX - from.x), y = Math.abs(e.clientY - from.y)
+      if (from.touch ? x < 6 || x < y : Math.hypot(x, y) < 3) return
       map.stop()
-      from = { x: e.clientX, y: e.clientY, bearing: map.getBearing(), pitch: map.getPitch(), touch: e.pointerType === 'touch' }
+      cancelAnimationFrame(frame)
+      frame = 0
+      from = { ...from, x: e.clientX, y: e.clientY, bearing: map.getBearing(), pitch: map.getPitch(), held: true }
       canvas.setPointerCapture(e.pointerId)
       canvas.classList.add('turning')
     }
     const move = (e) => {
       if (!from || !e.isPrimary) return
+      if (!e.buttons) return up() // let go outside the map
+      if (!from.held) return hold(e)
       goal = { bearing: from.bearing - (e.clientX - from.x) * 0.28, pitch: from.touch ? from.pitch : Math.min(72, Math.max(20, from.pitch - (e.clientY - from.y) * 0.18)) }
       if (calm()) map.jumpTo(goal)
       else if (!frame) frame = requestAnimationFrame(follow)
@@ -142,24 +154,37 @@ function Controls({ startIn3D, home, tools }) {
   const [solid, setSolid] = useState(startIn3D)
   const [away, setAway] = useState(false)
   const [note, setNote] = useState('')
+  const wanted = useRef(startIn3D)
   useEffect(() => {
     if (import.meta.env.DEV) window.map = map // for checking in the browser's console
     const moved = (e) => e.originalEvent && setAway(true)
     map.on('moveend', moved)
     // The credits open first, then fold into their (i) button so they do not cover a small map.
     const fold = setTimeout(() => map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 6000)
-    return () => { map.off('moveend', moved); clearTimeout(fold) }
+    return () => { map.off('moveend', moved); clearTimeout(fold); wanted.current = true }
   }, [map])
-  const move = (options) => map.easeTo({ duration: calm() ? 0 : 500, ...options })
+  // Going flat, the hills stay until the camera looks straight down. Taking them away first would make everything on them jump.
+  const flatten = () => setTimeout(() => {
+    if (wanted.current) return
+    if (map.isMoving()) map.once('moveend', flatten)
+    else map.setTerrain(null)
+  })
   const flip = () => {
-    map.setTerrain(solid ? null : TERRAIN)
-    move({ pitch: solid ? 0 : 62 })
+    wanted.current = !solid
     setSolid(!solid)
+    if (!solid) map.setTerrain(TERRAIN)
+    glide(map, { pitch: solid ? 0 : 62 })
+    if (solid) flatten()
   }
   const nearMe = () => {
     setNote('')
     navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => { setAway(true); map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 13, ...(calm() && { duration: 0 }) }) },
+      ({ coords }) => {
+        const center = [coords.longitude, coords.latitude]
+        setAway(true)
+        // From far away, half a second of flight is only a blur.
+        fly(map, { center, zoom: 13 }, { ms: map.getBounds().contains(center) ? 500 : 0 })
+      },
       () => setNote(t('Your phone did not share its location.')), { timeout: 10000 },
     )
   }
@@ -169,13 +194,13 @@ function Controls({ startIn3D, home, tools }) {
   const has = (name) => tools.includes(name)
   return (
     <div className="map-controls" role="group" aria-label={t('Map tools')}>
-      {has('zoom') && button('plus', t('Zoom in'), () => move({ zoom: map.getZoom() + 1 }))}
-      {has('zoom') && button('minus', t('Zoom out'), () => move({ zoom: map.getZoom() - 1 }))}
-      {has('turn') && button('turn', t('Turn the map'), () => { setAway(true); move({ bearing: map.getBearing() + 45, duration: calm() ? 0 : 900 }) })}
+      {has('zoom') && button('plus', t('Zoom in'), () => zoomBy(map, 1))}
+      {has('zoom') && button('minus', t('Zoom out'), () => zoomBy(map, -1))}
+      {has('turn') && button('turn', t('Turn the map'), () => { setAway(true); turnBy(map, 45) })}
       {has('3d') && <button type="button" aria-pressed={solid} onClick={flip} title={t('Turn 3D hills on or off')} aria-label={t('Turn 3D hills on or off')}>3D</button>}
       {has('near') && button('locate', t('Near me'), nearMe)}
-      {has('india') && button('india', t('Show all of India'), () => { setAway(true); map.fitBounds(INDIA, { pitch: 0, bearing: 0, padding: 20, ...(calm() && { duration: 0 }) }) })}
-      {away && home?.center && button('undo', t('Back to the start'), () => { setAway(false); map.flyTo({ ...home, ...(calm() && { duration: 0 }) }) })}
+      {has('india') && button('india', t('Show all of India'), () => { setAway(true); show(map, INDIA, { pitch: 0, padding: 20 }) })}
+      {away && home?.center && button('undo', t('Back to the start'), () => { setAway(false); fly(map, home) })}
       {note && <p role="status">{note}</p>}
     </div>
   )

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { HAS_RECAPTCHA, RECAPTCHA_SITE_KEY } from '../cookies'
+import { dropPage, keepPage, keptPage, ownPage, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { ROLES } from '../options'
-import { Fields, Loading, Notice, SignOutButton, useAction } from '../ui'
+import { Fields, Loading, logOut, Notice, SignOutButton, useAction } from '../ui'
 
 const { producer, business, consumer } = ROLES
-const RECAPTCHA_SITE_KEY = (import.meta.env.VITE_RECAPTCHA_SITE_KEY || '').trim()
-const HAS_RECAPTCHA = !!RECAPTCHA_SITE_KEY && !RECAPTCHA_SITE_KEY.includes('<') && !RECAPTCHA_SITE_KEY.includes('>')
 
 const EMAIL = { key: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email', wide: true }
 const PASSWORD_RULES = [
@@ -172,12 +172,12 @@ function SignIn({ onUser }) {
 
 function Settings({ user, onUser }) {
   const { t } = useI18n()
-  const [form, setForm] = useState(user)
+  const [form, setForm, , setStart] = useKept('details', user)
   const details = useAction()
   const change = useAction()
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); details.run(async () => { await api('/me', { method: 'PUT', body: form }); onUser() }, 'Saved') }}>
+      <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); details.run(async () => { await api('/me', { method: 'PUT', body: form }); setStart(form); onUser() }, 'Saved') }}>
         <h2>{t('Your details')}</h2>
         <Fields value={form} onChange={setForm} fields={[...PERSON, { key: 'email_alerts', label: 'Email me about enquiries, deals and approvals', type: 'checkbox' }, { key: 'sms_alerts', label: 'Send me SMS too', type: 'checkbox', hint: 'SMS is not running yet. Your choice is saved for when it starts.' }]} />
         <Notice error={details.error} done={details.done} />
@@ -193,36 +193,32 @@ function Settings({ user, onUser }) {
   )
 }
 
-export function LogoutPage({ onUser }) {
+export function LogoutPage() {
   const { t } = useI18n()
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    let active = true
-    api('/logout', { method: 'POST' })
-      .catch(() => {})
-      .finally(() => {
-        onUser()
-        if (active) setDone(true)
-      })
-    return () => { active = false }
-  }, [])
-  return done ? <Navigate to="/account" replace /> : <div className="page"><p className="muted">{t('Signing out…')}</p></div>
+  useEffect(() => { logOut('/account').catch(() => window.location.replace('/account')) }, [])
+  return <div className="page"><p className="muted">{t('Logging out…')}</p></div>
 }
 
 export default function AccountPage({ user, onUser }) {
   const { t } = useI18n()
   const [params] = useSearchParams()
-  const next = params.get('next')
+  const next = ownPage(params.get('next')) ?? (params.has('sell') ? '/dashboard?tab=listings' : null)
+  const signingIn = useRef(false)
+  const back = useRef(null) // where someone who has just signed in goes, read once
+  useEffect(() => { if (user === null && next) keepPage(next) }, [user, next])
+  useEffect(() => { if (user) dropPage() }, [user])
   if (user === undefined) return <Loading />
-  if (!user) return <SignIn onUser={onUser} />
-  // Only pages of this site: an address starting with //, or with a hidden character that a browser drops, would lead elsewhere.
-  if (next && /^\/(?![/\\])[^\\\x00-\x1f]*$/.test(next)) return <Navigate to={next} replace />
-  if (params.has('sell')) return <Navigate to="/dashboard?tab=listings" replace />
+  if (!user) {
+    signingIn.current = true
+    return <SignIn onUser={onUser} />
+  }
+  back.current ??= next ?? (signingIn.current ? keptPage() : null)
+  if (back.current) return <Navigate to={back.current} replace />
   return (
     <div className="page">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto">{user.name}</h1><span className="tag">{t(ROLES[user.role].label)}</span>
-        <SignOutButton onUser={onUser} />
+        <SignOutButton />
       </div>
       <p>{user.role === 'admin' ? <Link className="link" to="/admin">Go to Admin</Link> : <Link className="link" to="/dashboard">{t('Go to my dashboard')}</Link>}</p>
       <Settings key={user.id} user={user} onUser={onUser} />

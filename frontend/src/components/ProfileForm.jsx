@@ -70,7 +70,7 @@ const FACILITY = (facility) => [
 export default function ProfileForm({ profile, extra = [], onSave, onPhotos, saveLabel, saved = 'Saved' }) {
   const { t } = useI18n()
   const { run, busy, error, done } = useAction()
-  const [form, setForm, , setSaved] = useForm(() => ({ other: [], products: [], herds: [], trees: [], facilities: [], location_approximate: false, ...profile, ...profile?.submission }))
+  const [form, setForm, , setSaved] = useForm(() => ({ other: [], products: [], herds: [], trees: [], facilities: [], location_approximate: false, ...profile, ...profile?.submission }), 'profile')
   const { data: districts } = useLoad(districtFile)
   const outside = form.district_id && !inDistrict(districts, form.district_id, form.lat, form.lng)
   const producer = TYPES[form.type]?.producer

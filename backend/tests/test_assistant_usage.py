@@ -3,14 +3,38 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app import config, supabase_sql
-from app.api.assistant import ANON_COOKIE
+from app.api.assistant import ANON_COOKIE, CHOICE_COOKIE
 from app.db import SessionLocal
 from app.jobs import hourly
 from app.models import AssistantUsage, User, now
 
 
+def allowing(browser):
+    """A browser whose visitor allowed statistics in the cookie notice."""
+    browser.cookies.set(CHOICE_COOKIE, "statistics")
+    return browser
+
+
+def test_no_statistics_cookie_unless_allowed(client, admin):
+    first, second = client(), client()
+    second.cookies.set(CHOICE_COOKIE, "functional")
+    for browser in (first, second):
+        assert ANON_COOKIE not in browser.post("/api/assistant", json={"question": "Ginger in Darjeeling"}).cookies
+    data = admin.get("/api/admin/assistant/usage?days=30").json()
+    assert (data["summary"]["unique_anonymous_visitors"], data["summary"]["total_queries"]) == (1, 2)
+    assert data["anonymous_visitors"][0]["visitor_id"] == "no-cookie"
+
+
+def test_taking_back_the_choice_removes_the_cookie(client):
+    browser = allowing(client())
+    browser.post("/api/assistant", json={"question": "Ginger in Darjeeling"})
+    assert browser.cookies.get(ANON_COOKIE)
+    assert browser.delete("/api/assistant/visitor").status_code == 204
+    assert browser.cookies.get(ANON_COOKIE) is None
+
+
 def test_same_anonymous_browser_counts_once(client, admin):
-    browser = client()
+    browser = allowing(client())
     r1 = browser.post("/api/assistant", json={"question": "What is PM-Kisan?", "language": "en"})
     assert r1.status_code == 200
     cookie = r1.cookies.get(ANON_COOKIE)
@@ -32,7 +56,7 @@ def test_same_anonymous_browser_counts_once(client, admin):
 
 
 def test_two_anonymous_browsers_count_as_two(client, admin):
-    b1, b2 = client(), client()
+    b1, b2 = allowing(client()), allowing(client())
     assert b1.post("/api/assistant", json={"question": "Ginger in Darjeeling"}).status_code == 200
     assert b2.post("/api/assistant", json={"question": "Cardamom in Kalimpong"}).status_code == 200
 
@@ -92,7 +116,7 @@ def test_declined_vs_provided_location(client, admin):
 
 
 def test_no_pii_or_raw_cookie_stored(client, join):
-    b = client()
+    b = allowing(client())
     secret_q = "Call me at 9876543210 or email secret@example.com about ginger"
     r = b.post("/api/assistant", json={
         "question": secret_q,

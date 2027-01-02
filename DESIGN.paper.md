@@ -38,6 +38,7 @@ The owner approved it on 25 December 2026. The pencil drawings, the dark version
 - **Uneven columns on the homepage, an even grid in the Marketplace**, because buyers compare there.
 - **Charts keep their three line colours.** They were checked for colour-blind readers.
 - **The bar for how full a store is** is ink on a grey rule, with square ends.
+- **The shelf of products** stands on ruled lines and scrolls sideways. The first drawing is a large study as tall as the two rows beside it.
 - **Words are the same in both designs.** Never write a phrase for one design only.
 - **A producer's photo replaces the drawing**, in the same frame.
 

@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { preload } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Crop } from '../crops'
-import { CROPS, EXAMPLES } from '../data/crops'
+import { useSideways } from '../components/Sideways'
+import { Crop, drawing } from '../crops'
+import { PRODUCE } from '../data/crops'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { part } from '../look'
@@ -36,7 +37,9 @@ function useSearch() {
 function Opening() {
   preload('/art/hills.webp', { as: 'image' })
   const { t, number } = useI18n()
-  const [crop, setCrop] = useState(EXAMPLES[0])
+  const [chosen, setChosen] = useState(PRODUCE[0])
+  const { chain } = chosen
+  const [row, arrows] = useSideways()
   const [text, setText] = useState('')
   const search = useSearch()
   return (
@@ -52,15 +55,17 @@ function Opening() {
         <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:mt-5"><Link className="btn !px-4 sm:!hidden" to="/market">{t('Explore Marketplace')}</Link><Link className="link sm:text-lg" to="/dashboard?tab=listings">{t('Sell Your Produce')}</Link></p>
       </div>
       <Suspense fallback={Soft}><LiveMap className="opening-map" label={t('3D map of the Darjeeling and Kalimpong hills with an example route from farm to market')} view={START} tools={['zoom', 'turn', '3d']} turntable>
-        <Suspense><ChainOnMap chain={CROPS[crop]} room={ROOM} /></Suspense>
+        <Suspense><ChainOnMap chain={chain} room={ROOM} /></Suspense>
       </LiveMap></Suspense>
       <div className="crop-dock" role="group" aria-label={t('Example routes from farm to market')}>
         <p>{t('Example routes on real roads, not real traders. Drag to turn the hills.')}</p>
-        <ol className="dock-stops">{CROPS[crop].stops.map(([what], i) => <li key={what}><b>{number(i + 1)}</b>{t(what)}{i > 0 && <span className="max-sm:hidden">, {number(CROPS[crop].km[i - 1])} {t('km')}</span>}</li>)}</ol>
-        <div>
-          {EXAMPLES.map((key) => (
-            <button key={key} type="button" aria-pressed={crop === key} onClick={() => setCrop(key)}><Crop name={key} />{t(CROPS[key].label)}</button>
-          ))}
+        <ol className="dock-stops">{chain.stops.map(([what], i) => <li key={what}><b>{number(i + 1)}</b>{t(what)}{i > 0 && <span className="max-sm:hidden">, {number(chain.km[i - 1])} {t('km')}</span>}</li>)}</ol>
+        <div className="dock-bar">
+          {arrows.before}
+          <div {...row} className="dock-row sideways">
+            {PRODUCE.map((p) => <button key={p.name} type="button" aria-pressed={chosen === p} onClick={() => setChosen(p)}><Crop name={drawing(p.name)} />{t(p.name)}</button>)}
+          </div>
+          {arrows.after}
         </div>
       </div>
     </section>

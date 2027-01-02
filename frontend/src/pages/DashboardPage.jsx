@@ -4,10 +4,11 @@ import { api } from '../api'
 import { Bars } from '../components/Charts'
 import { UsedForm } from '../components/Facilities'
 import ListingForm from '../components/ListingForm'
-import { ListingCard, Picture, Price, Stars, Tabs, Verified, signInPath } from '../components/Market'
+import { ListingCard, Picture, Price, Stars, Tabs, Verified } from '../components/Market'
 import ProfileForm from '../components/ProfileForm'
 import { Need, NeedForProducer } from '../components/Requirements'
 import { Transport } from '../components/Transport'
+import { signInPath, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { AVAILABILITY, GROUPS, ORDER_STEPS, TYPES, UNITS } from '../options'
@@ -34,11 +35,11 @@ function State({ item }) {
 
 function Stock({ item, onChange }) {
   const { t } = useI18n()
-  const [form, setForm] = useState({ quantity: item.quantity, availability: item.availability })
+  const [form, setForm, , setStart] = useKept(`stock-${item.id}`, { quantity: item.quantity, availability: item.availability })
   const { run, busy, error } = useAction()
   const changed = form.quantity !== item.quantity || form.availability !== item.availability
   return (
-    <form className="flex flex-wrap items-end gap-3 max-sm:-ml-20" onSubmit={(e) => { e.preventDefault(); run(async () => { await api(`/listings/${item.id}/stock`, { method: 'PUT', body: form }); onChange() }) }}>
+    <form className="flex flex-wrap items-end gap-3 max-sm:-ml-20" onSubmit={(e) => { e.preventDefault(); run(async () => { await api(`/listings/${item.id}/stock`, { method: 'PUT', body: form }); setStart(form); onChange() }) }}>
       <label className="text-sm font-medium">{t('Left now')} ({t(item.unit)})<input className="input mt-1 !w-20 sm:!w-28" type="number" min="0.01" step="any" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} /></label>
       <label className="min-w-[9.5rem] flex-1 text-sm font-medium sm:flex-none">{t('When')}<select className="input mt-1 sm:!w-48" value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value })}>{Object.entries(AVAILABILITY).map(([k, x]) => <option key={k} value={k}>{t(x.label)}</option>)}</select></label>
       {changed && <button className="btn" disabled={busy}>{t('Update')}</button>}
@@ -53,7 +54,7 @@ function Listings() {
   const [params, setParams] = useSearchParams()
   // A draft from the assistant arrives in the address, so it survives signing in.
   const start = params.get('name') ? { name: params.get('name').slice(0, 100), unit: 'kg', quantity: Number(params.get('quantity')) || null, price: Number(params.get('price')) || null } : undefined
-  const [editing, setEditing] = useState(start ? 'new' : null)
+  const [editing, setEditing] = useKept('listing-open', start ? 'new' : null)
   const remove = useAction()
   if (!data) return <Notice error={error} />
   const [listings, profiles] = data
@@ -98,7 +99,7 @@ const MEMBER = [{ key: 'name', label: 'Name', required: true }, { key: 'village'
 
 function MemberForm({ member, group, onDone }) {
   const { t } = useI18n()
-  const [form, setForm] = useState({ produce: [{ unit: 'kg' }], ...member, profile_id: group })
+  const [form, setForm] = useKept('member', { produce: [{ unit: 'kg' }], ...member, profile_id: group })
   const { run, busy, error } = useAction()
   const row = (i, change) => setForm({ ...form, produce: form.produce.with(i, { ...form.produce[i], ...change }) })
   const save = (e) => {
@@ -148,8 +149,8 @@ function Members() {
 function MemberList({ group, profiles }) {
   const { t, quantity, number } = useI18n()
   const { data, error, reload } = useLoad(() => api(`/my/members?profile_id=${group}`))
-  const [editing, setEditing] = useState(null)
-  const [selling, setSelling] = useState(null)
+  const [editing, setEditing] = useKept('member-open', null)
+  const [selling, setSelling] = useKept('lot-open', null)
   const remove = useAction()
   if (!data) return <Notice error={error} />
   if (selling) {
@@ -309,7 +310,7 @@ function Saved() {
 function Profiles() {
   const { t } = useI18n()
   const { data, error, reload } = useLoad(() => api('/my/profiles'))
-  const [editing, setEditing] = useState(null)
+  const [editing, setEditing] = useKept('profile-open', null)
   if (!data) return <Notice error={error} />
   if (editing) {
     return (
@@ -366,7 +367,7 @@ const PARTS = {
 }
 const FOR = { producer: ['listings', 'demand', 'orders', 'transport', 'members', 'sales', 'requirements', 'saved', 'profiles', 'news'], business: ['requirements', 'orders', 'transport', 'saved', 'profiles', 'news'], consumer: ['orders', 'saved', 'requirements', 'news'] }
 
-export default function DashboardPage({ user, onUser }) {
+export default function DashboardPage({ user }) {
   const { t } = useI18n()
   const [params] = useSearchParams()
   if (user === undefined) return null
@@ -380,7 +381,7 @@ export default function DashboardPage({ user, onUser }) {
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="mr-auto">{user.organisation ?? user.name}</h1>
         <Link className="link" to="/account">{t('Account settings')}</Link>
-        <SignOutButton onUser={onUser} />
+        <SignOutButton />
       </div>
       <Tabs label={t('Dashboard')} open={tab}>
         {tabs.map((key) => <Link key={key} to={`?tab=${key}`} aria-current={key === tab ? 'page' : undefined}>{t(PARTS[key][0])}</Link>)}

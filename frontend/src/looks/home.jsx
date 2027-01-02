@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
 import { local } from '../store'
 import { api } from '../api'
+import { useSideways } from '../components/Sideways'
+import { PRODUCE } from '../data/crops'
 import { useI18n } from '../i18n'
+import { SECTORS } from '../options'
 import { useLoad } from '../ui'
 
 // What the homepage says and loads below its map. Both designs use this, so a change of words or data is made once.
@@ -31,6 +34,17 @@ export function useToday() {
     districts: districts ?? [{ id: 309, name: 'Darjeeling' }], chosen, choose, now, prices: day?.prices, origin, shared: origins.size === 1 && [...origins][0],
     noWeather: day?.id === chosen ? t('Weather is not available right now.') : error ? t(error) : t('Loading…'),
   }
+}
+
+/** Every product the site knows, as one row that scrolls sideways. The list is there at once, and products the team has added join it. */
+export function useProduce() {
+  const { t } = useI18n()
+  const { data } = useLoad(() => api('/commodities'))
+  const [sector, setSector] = useState('')
+  const all = data?.length ? [...PRODUCE.filter((p) => data.some((c) => c.name === p.name)), ...data.filter((c) => !PRODUCE.some((p) => p.name === c.name)).map((c) => ({ name: c.name, sector: c.category }))] : PRODUCE
+  const shown = all.filter((p) => !sector || p.sector === sector)
+  const [row, arrows] = useSideways(`${sector} ${shown.length}`)
+  return { shown, row, arrows, pick: { label: 'Sector', all: 'All sectors', value: sector, onChange: setSector, options: Object.entries(SECTORS).filter(([key]) => all.some((p) => p.sector === key)).map(([key, x]) => [key, t(x.label)]) } }
 }
 
 /** Real listings and requirements, newest first. */
@@ -65,4 +79,4 @@ export function useRoles() {
 
 export const PLACES = ['Darjeeling', 'Kalimpong', 'Kurseong', 'Mirik', 'Siliguri', 'North Bengal', 'Sikkim']
 /** Where a crop on the homepage leads. */
-export const cropPath = (key, label) => (key === 'vegetables' ? '/explore?category=vegetable' : `/market?crop=${encodeURIComponent(label)}`)
+export const cropPath = (name) => `/market?crop=${encodeURIComponent(name)}`

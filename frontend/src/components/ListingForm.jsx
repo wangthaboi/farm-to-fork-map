@@ -32,7 +32,7 @@ const MORE = [
 export default function ListingForm({ listing, profiles, start, team, onSaved, onPhotos }) {
   const { t } = useI18n()
   const { run, busy, error, done } = useAction()
-  const [form, setForm, , setSaved] = useForm(() => ({ profile_id: team ? null : profiles[0]?.id, unit: 'kg', sale: 'both', availability: 'available', pickup: true, delivery: false, ...start, ...listing, ...listing?.submission }))
+  const [form, setForm, , setSaved] = useForm(() => ({ profile_id: team ? null : profiles[0]?.id, unit: 'kg', sale: 'both', availability: 'available', pickup: true, delivery: false, ...start, ...listing, ...listing?.submission }), 'listing')
   const named = (fields) => (team ? fields.map((f) => ({ ...f, label: team.labels[f.key] ?? f.label })) : fields)
   const save = (e) => {
     e.preventDefault()

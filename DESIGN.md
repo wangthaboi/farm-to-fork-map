@@ -286,6 +286,8 @@ Depth is quiet and green-tinted. Most of the page is flat on plaster; shadows be
 ### Motion
 The homepage map is the one memorable moment: the camera glides to a crop's route (1600ms) and the line draws itself stop by stop (2600ms). Elsewhere, feedback is a press to 0.97 scale (140ms), a colour change (160ms) or a glow (180ms), eased with `cubic-bezier(.23, 1, .32, 1)`. Hover effects run only where there is a real pointer.
 
+On every map, the zoom, 3D and group buttons take 300ms, and a turn or a flight to another place takes 500ms. All of them start in `frontend/src/map/camera.js`, where a second press adds to the first. Turning 3D off tilts the map flat first and then removes the hills. A shared link opens on its place without a flight, and a small map moves (300ms) only when a new point is out of view.
+
 ### Named Rules
 **The One Moment Rule.** The homepage map is the only showpiece. Dashboards, tables and forms get press and colour feedback and nothing else.
 
@@ -337,11 +339,21 @@ Rounded, calm and heavy enough for a thumb.
 
 ### Navigation
 - **Header:** White, full width. The current page is a New Leaf pill. Marketplace opens a small menu, closed by Escape.
-- **Phone menu:** Under 768px the header also has a three-line menu button, 2.75rem square, that lists every page plus Sign in or Dashboard. Under 360px the separate account icon is hidden, because the menu holds it.
+- **Phone menu:** Under 768px the header also has a three-line menu button, 2.75rem square, that lists every page. For visitors it also holds Sign in and the languages.
+- **Account menu:** The signed-in person's name opens it, closed by Escape or a press beside it: Dashboard (Admin for the team), Account settings, Language, Log out. An orange dot marks news. Under 480px, and from 768px to 1179px, the button shows only the icon and the arrow.
+- **Languages:** Four buttons, each in its own script, never in the header itself. Signed-in people find them in the account menu; visitors in the phone menu, the footer, the line on the Map and Assistant pages, and the cookie notice.
 - **Phone bar:** Home, Market, Sell (or Request for buyers), Prices, Assistant. The middle action is a deep green circle.
 - **Logo:** The owner's own: hills in a speech bubble with a leaf, over the name AskKisan. `frontend/src/components/Logo.jsx` holds it as shapes traced from the owner's picture. 3.25rem high in the header, 5rem in the footer. Keep its layout and proportions. In the dark its deep green (#176337) becomes #cdebb5 and its light green (#65b746) becomes #74c552; the gold stays. The browser tab shows the bubble without the name.
-- **Light and dark:** A switch between the language and the account, with a sun or a moon on its knob. It is there on every screen size.
+- **Light and dark:** A switch beside the account, with a sun or a moon on its knob. It is there on every screen size.
 - **Demonstration banner:** A yellow-to-amber strip under the header whenever demonstration data is on.
+
+### Cookie notice
+A white card with 1.5rem corners and a deep shadow, 26rem wide at the bottom left, and above the phone bar on phones. From 1024px it stands over the map on the homepage and the Map page, and on the Assistant page it stands at the top, so the search, the list and the question stay free. On a phone it covers part of the homepage until the visitor answers or scrolls. The page behind it always works. Functional cookies are on and locked; Statistics starts off. The notice rises 16px in 240ms once; with reduced motion it only fades. "Your cookie choices" in the footer opens it again; the Map and Assistant pages have no footer and carry one line with that link and the languages.
+
+**The Ask First Rule.** A new kind of cookie gets its own switch in the notice, starts off, and is set only after the visitor allows it.
+
+### Rows that scroll sideways
+The crop dock and the shelf "What do you want to buy?" show every product. The row fades at the side where there is more and stops at whole items. Two arrows stand beside it from 640px; the one that leads nowhere is pale. A product reached with the Tab key moves to the middle. The shelf has two rows and a list of sectors above it. Both come from `frontend/src/components/Sideways.jsx`, and the products from `frontend/src/data/crops.js`.
 
 ### Living Map
 - Drag to turn and tilt the hills; the page still scrolls normally over them. Zoom, turn and 3D buttons sit top right, each 2.75rem square.

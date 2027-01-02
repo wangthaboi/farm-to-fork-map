@@ -20,7 +20,7 @@ const has = (p, text) => p.name.toLowerCase().includes(text) || p.products.some(
 /** The list the keyboard was in goes away when a cluster opens, so its name takes the focus. */
 const toTitle = (title) => title?.focus({ preventScroll: true })
 
-export default function ExplorePage() {
+export default function ExplorePage({ foot }) {
   const { t, number, quantity } = useI18n()
   const [params, setParams] = useSearchParams()
   const { data, error } = useLoad(() => Promise.all([api('/districts'), api('/profiles'), api('/commodities'), api('/clusters')]))
@@ -109,9 +109,9 @@ export default function ExplorePage() {
       <h1 className="sr-only">{t('Marketplace map')}</h1>
       <LiveMap className="explore-map" label={t('Map of India with producers and their supply chain')} view={VIEW} scroll>
         <Districts districts={districts} />
-        {shaded && <Areas areas={cluster ? [cluster] : groups} chosen={cluster} onSelect={chooseCluster} />}
+        {shaded && <Areas areas={cluster ? [cluster] : groups} chosen={cluster} onSelect={chooseCluster} ready={!!data} />}
         <Pins profiles={shown} selected={selected} onSelect={choose} />
-        <Focus selected={selected} routes={detail?.id === selected?.id ? detail?.routes : null} area={area} />
+        <Focus selected={selected} routes={detail?.id === selected?.id ? detail?.routes : null} area={area} cluster={cluster} ready={!!data} />
       </LiveMap>
       <section aria-label={t('Search')} className="explore-side">
         <form role="search" onSubmit={(e) => { e.preventDefault(); setParams(text.trim() ? { q: text.trim() } : {}) }} className="flex gap-2">
@@ -197,6 +197,7 @@ export default function ExplorePage() {
             ))}
           </ul>
         </div>
+        {foot}
       </section>
     </div>
   )

@@ -310,18 +310,17 @@ export function Chat({ chat, autoFocus }) {
   const linesRef = useRef(null)
   const input = useRef(null)
   useEffect(() => { if (autoFocus) input.current.focus({ preventScroll: true }) }, [autoFocus])
-  // Bring the newest question to the top, scrolling only the chat panel list so outer containers never shift.
+  // Bring a new question to the top once, scrolling only the chat panel list so outer containers never shift. Its answer then grows below it, and the reader's place stays.
+  const newest = talk.findLastIndex((x) => x.you)
   useEffect(() => {
-    if (!talk.length) return
+    if (newest < 0) return
     const lines = linesRef.current
     if (lines && lines.closest('.chat-panel')) {
-      const top = last.current ? last.current.offsetTop - 16 : lines.scrollHeight
-      lines.scrollTop = Math.max(0, top)
+      lines.scrollTop = Math.max(0, last.current.offsetTop - 16)
     } else {
-      last.current?.scrollIntoView({ block: 'start' })
+      last.current.scrollIntoView({ block: 'start' })
     }
-  }, [talk.length])
-  const newest = talk.findLastIndex((x) => x.you)
+  }, [newest])
   const send = (e) => { e.preventDefault(); if (text.trim()) { ask(text.trim()); setText('') } }
   return (
     <div className="chat">

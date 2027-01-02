@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { QUESTIONS } from '../../components/Assistant'
-import { ListingCard } from '../../components/Market'
+import { ListingCard, Pick } from '../../components/Market'
 import { PriceTag } from '../../components/Prices'
 import { Need } from '../../components/Requirements'
-import { CROPS } from '../../data/crops'
+import { drawing } from '../../crops'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../icons'
-import { cropPath, PLACES, ROLES, sky, useCounts, useFresh, useRoles, useToday } from '../home'
+import { cropPath, PLACES, ROLES, sky, useCounts, useFresh, useProduce, useRoles, useToday } from '../home'
 import { Crop } from './crops'
 
 function Offer() {
@@ -81,13 +81,12 @@ function Today() {
 
 function Shelf() {
   const { t } = useI18n()
+  const { shown, row, arrows, pick } = useProduce()
   return (
     <section className="wrap py-20 sm:py-28">
-      <h2 className="big">{t('What do you want to buy?')}</h2>
-      <ul className="shelf">
-        {Object.entries(CROPS).map(([key, crop]) => (
-          <li key={key}><Link to={cropPath(key, crop.label)}><Crop name={key} />{t(crop.label)}</Link></li>
-        ))}
+      <div className="shelf-head"><h2 className="big">{t('What do you want to buy?')}</h2><Pick {...pick} />{arrows.before}{arrows.after}</div>
+      <ul {...row} className="shelf sideways" data-few={shown.length < 7}>
+        {shown.map(({ name }) => <li key={name}><Link to={cropPath(name)}><Crop name={drawing(name)} />{t(name)}</Link></li>)}
       </ul>
     </section>
   )

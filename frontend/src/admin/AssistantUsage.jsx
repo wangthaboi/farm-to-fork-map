@@ -53,7 +53,7 @@ export function AssistantUsage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <p className="muted mr-auto max-w-2xl text-sm">
-          Unique anonymous visitors are counted using a hashed cookie set only when they ask a question. No IP addresses, raw GPS coordinates, or chat messages are stored here.
+          Anonymous visitors are counted with a hashed cookie, only when they allow statistics in the cookie notice. Everyone else counts together as one visitor, “no-cookie”. No IP addresses, raw GPS coordinates, or chat messages are stored here.
         </p>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Date range">
           {RANGES.map(([value, label]) => (

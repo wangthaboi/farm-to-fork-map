@@ -720,7 +720,7 @@ class Knowledge(Base):
 
 
 class AssistantUsage(Base):
-    """Privacy-safe chatbot usage tracking: hashed visitor cookie or user ID, plus optional district/state."""
+    """Privacy-safe chatbot usage tracking: hashed visitor cookie (only if the visitor allows it) or user ID, plus optional district/state."""
 
     __tablename__ = "assistant_usage"
     id: Mapped[int] = mapped_column(primary_key=True)

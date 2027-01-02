@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapMarker, MapRoute, MarkerContent, useMap } from '@/components/ui/map'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { TYPES } from '../options'
 import { districtFile, useLoad } from '../ui'
 import { useDark } from '../look'
-import { onArea } from './Areas'
-import { calm } from './Engine'
+import { onArea, onPin } from './Areas'
+import { fly, show, zoomBy, zoomGoal } from './camera'
 import { COLOURS, mapColours } from './style'
 
 const NAMES_FROM = 9.5 // closer than this, pins show names
@@ -55,9 +55,9 @@ export function Districts({ districts }) {
     }
     const out = () => { glow(null); setHover(null); map.getCanvas().style.cursor = '' }
     const click = (e) => {
-      if (map.getZoom() > 9 || onArea(map, e.point)) return
+      if (map.getZoom() > 9 || onPin(e) || onArea(map, e.point)) return
       const feature = areas.features.find((f) => f.properties.id === e.features[0].properties.id)
-      map.fitBounds(bounds(feature), { padding: 40, pitch: 50, ...(calm() && { duration: 0 }) })
+      show(map, bounds(feature), { padding: 40, pitch: 50 })
     }
     map.on('mousemove', 'districts', over)
     map.on('mouseleave', 'districts', out)
@@ -123,6 +123,7 @@ export function Pins({ profiles, selected, onSelect }) {
   useEffect(() => {
     const read = () => setZoom(Math.round(map.getZoom() * 2) / 2)
     map.on('zoomend', read)
+    read() // a shared link may have moved the map already
     return () => map.off('zoomend', read)
   }, [map])
   const points = useMemo(() => spread(profiles), [profiles])
@@ -134,7 +135,7 @@ export function Pins({ profiles, selected, onSelect }) {
       return (
         <MapMarker key={`${list[0].p.id}-${list.length}`} longitude={lng} latitude={lat}>
           <MarkerContent><button type="button" className="pin group" style={{ '--size': `${42 + Math.min(22, list.length)}px` }} aria-label={t('{n} here. Zoom in', { n: list.length })}
-            onClick={() => map.easeTo({ center: [lng, lat], zoom: map.getZoom() + 1.6, duration: calm() ? 0 : 500 })}>{number(list.length)}</button></MarkerContent>
+            onClick={() => zoomBy(map, 1.6, { center: [lng, lat] })}>{number(list.length)}</button></MarkerContent>
         </MapMarker>
       )
     }
@@ -154,20 +155,25 @@ export function Pins({ profiles, selected, onSelect }) {
   })
 }
 
-/** Moves the camera to what the visitor chose, and draws the supply routes of the chosen producer. */
-export function Focus({ selected, routes, area }) {
+/** Moves the camera to what the visitor chose, and draws the supply routes of the chosen producer. cluster: its own land is framed by Areas. ready: the page has its records. */
+export function Focus({ selected, routes, area, cluster, ready }) {
   const { map, isLoaded } = useMap()
   const { data: areas } = useLoad(districtFile)
   const key = area?.join()
+  const framed = useRef(false)
+  const open = ready || !!key // a district in the address needs no records
   useEffect(() => {
-    if (!isLoaded || !areas || !key || selected) return
+    if (!isLoaded || !areas || !open) return
+    const first = !framed.current
+    framed.current = true
+    if (!key || selected || cluster) return
     const boxes = areas.features.filter((f) => area.includes(f.properties.id)).map(bounds)
     if (!boxes.length) return
     const west = Math.min(...boxes.map((b) => b[0][0])), south = Math.min(...boxes.map((b) => b[0][1])), east = Math.max(...boxes.map((b) => b[1][0])), north = Math.max(...boxes.map((b) => b[1][1]))
-    map.fitBounds([[west, south], [east, north]], { padding: 40, pitch: 50, ...(calm() && { duration: 0 }) })
-  }, [map, isLoaded, areas, key])
+    show(map, [[west, south], [east, north]], { padding: 40, pitch: 50 }, { ms: first ? 0 : 500 })
+  }, [map, isLoaded, areas, open, key])
   useEffect(() => {
-    if (isLoaded && selected) map.flyTo({ center: [selected.lng, selected.lat], zoom: Math.max(map.getZoom(), 12), pitch: 58, ...(calm() && { duration: 0 }) })
+    if (isLoaded && selected) fly(map, { center: [selected.lng, selected.lat], zoom: Math.max(zoomGoal(map), 12), pitch: 58 })
   }, [map, isLoaded, selected?.id])
   return (routes ?? []).flatMap((r) => r.stops.slice(1).map((s, i) => {
     const path = s.path ?? [[r.stops[i].lat, r.stops[i].lng], [s.lat, s.lng]]

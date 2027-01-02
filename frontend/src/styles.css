@@ -146,7 +146,6 @@
 .site-head nav a { @apply whitespace-nowrap rounded-full px-2 lg:px-3.5 py-2.5 text-base font-medium; }
 .site-head nav a[aria-current=page] { @apply bg-accent font-semibold; }
 
-.site-language { @apply h-11 min-w-0 cursor-pointer rounded-full border-0 bg-transparent px-1 text-base sm:mx-1 sm:px-2 font-medium; }
 .phone-bar { @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 bg-background md:hidden; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -8px 24px -12px rgb(var(--c-shade) / .25); }
 .phone-bar a { @apply flex min-h-[3.75rem] flex-col items-center justify-center gap-1 text-xs font-semibold text-muted-foreground; }
 .phone-bar a[aria-current=page] { @apply text-forest; }
@@ -164,12 +163,12 @@
 .maplibregl-map { font-family: inherit !important; }
 .maplibregl-canvas:focus-visible { outline: 3px solid rgb(var(--c-leaf)); outline-offset: -3px; }
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible { outline: 3px solid rgb(var(--c-leaf)); outline-offset: 1px; box-shadow: none; }
-.turntable, .turntable .maplibregl-canvas { cursor: grab; touch-action: pan-y; }
+.turntable, .turntable .maplibregl-canvas { cursor: grab; touch-action: pan-y !important; } /* over the map's own rule, which takes every touch */
 .turntable.turning, .turntable.turning .maplibregl-canvas { cursor: grabbing; }
 .maplibregl-cooperative-gesture-screen { @apply !bg-[#0f4a33]/60 !text-xl !font-semibold; font-family: inherit; }
 .map-controls { @apply absolute right-4 top-4 z-10 flex flex-col rounded-2xl bg-background p-1; box-shadow: var(--shadow); }
 .map-controls button { @apply grid h-11 w-11 place-items-center rounded-xl text-sm font-bold text-ink; }
-.map-controls button:active { transform: scale(.94); }
+.map-controls button:active { transform: scale(.97); }
 .map-controls button[aria-pressed=true] { @apply bg-accent text-forest; }
 .map-controls p { @apply absolute right-14 top-24 w-48 rounded-xl bg-background p-3 text-sm; box-shadow: var(--shadow); }
 
@@ -179,10 +178,15 @@
 .route-hidden polyline { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 7; }
 .opening .maplibregl-marker { z-index: 1; }
 .route-stop { @apply flex items-center gap-2 whitespace-nowrap text-sm; }
-.route-number { @apply grid h-[30px] w-[30px] place-items-center rounded-full border-[3px] border-white bg-[color:var(--stop)] text-sm font-bold text-white; transition: transform 260ms var(--ease-out), background-color 200ms ease; box-shadow: 0 3px 10px rgb(var(--c-shade) / .3); transform: scale(.86); }
-.route-stop[data-reached=true] .route-number { background-color: #b4500c; transform: none; }
-.route-name { @apply rounded-full bg-background px-3 py-1 font-semibold; opacity: 0; transition: opacity 260ms var(--ease-out); box-shadow: 0 3px 12px -2px rgb(var(--c-shade) / .3); }
-.route-stop[data-reached=true] .route-name { opacity: 1; }
+.route-number { @apply grid h-[30px] w-[30px] place-items-center rounded-full border-[3px] border-white bg-[color:var(--stop)] text-sm font-bold text-white; transition: opacity 260ms var(--ease-out); box-shadow: 0 3px 10px rgb(var(--c-shade) / .3); transform: scale(.86); }
+/* Only the arrival takes time. A new crop starts empty at once. */
+.route-stop[data-reached=true] .route-number { background-color: #b4500c; transform: none; transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), background-color 200ms ease; }
+.route-name { @apply rounded-full bg-background px-3 py-1 font-semibold; opacity: 0; box-shadow: 0 3px 12px -2px rgb(var(--c-shade) / .3); }
+.route-stop[data-reached=true] .route-name { opacity: 1; transition: opacity 260ms var(--ease-out); }
+@starting-style {
+  .route-stop .route-number, .route-stop[data-reached=true] :is(.route-number, .route-name) { opacity: 0; }
+  .route-stop[data-reached=true] .route-number { transform: scale(.86); }
+}
 
 .pin { @apply relative flex max-w-[15rem] items-center gap-1.5 rounded-full bg-background py-1 pl-1 pr-3 text-sm font-semibold text-ink; --own: 0 4px 14px -3px rgb(var(--c-shade) / .45); }
 .pin > span:last-child { @apply truncate; }
@@ -213,15 +217,16 @@
 .dock-stops { @apply mb-2 flex w-fit max-w-full flex-wrap gap-x-3 rounded-[1.1rem] bg-background/90 px-3 py-1.5 text-xs font-semibold sm:text-sm; }
 .dock-stops b { @apply mr-1 text-clay; }
 .crop-dock p { @apply mb-2 w-fit rounded-[1.1rem] bg-background/90 px-3 py-1 text-xs font-medium; }
-.crop-dock div { @apply flex w-full gap-1 overflow-x-auto rounded-[1.75rem] bg-background p-1.5; box-shadow: var(--shadow); scrollbar-width: none; }
-.crop-dock button { @apply flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold; }
-.crop-dock button:active { transform: scale(.97); }
-.crop-dock button[aria-pressed=true] { background: var(--pressed); }
-.crop-dock svg { @apply h-11 w-11; }
+.dock-bar { @apply flex items-center overflow-hidden rounded-[1.75rem] bg-background; box-shadow: var(--shadow); }
+.dock-row { @apply flex min-w-0 flex-1 gap-1 p-1.5; }
+.dock-row button { @apply flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold; }
+.dock-row button:active { transform: scale(.97); }
+.dock-row button[aria-pressed=true] { background: var(--pressed); }
+.dock-row svg { @apply h-11 w-11; }
 @media (max-width: 639px) {
-  .crop-dock div { @apply grid grid-cols-4 rounded-3xl; }
-  .crop-dock button { @apply flex-col justify-start gap-0.5 rounded-[1.1rem] px-1 py-1.5 text-center text-xs leading-tight; }
-  .crop-dock svg { @apply h-9 w-9; }
+  .dock-bar { @apply rounded-3xl; }
+  .dock-row button { @apply w-[5rem] flex-col justify-start gap-0.5 rounded-[1.1rem] px-1 py-1.5 text-center text-xs leading-tight; }
+  .dock-row svg { @apply h-9 w-9; }
 }
 @media (min-width: 1024px) {
   .opening { height: calc(100svh - var(--nav) - var(--banner)); min-height: 38rem; max-height: 62rem; }
@@ -236,7 +241,7 @@
   .opening h1 { font-size: clamp(2.7rem, 4.6vw, 4.75rem); line-height: 1.04; max-width: 11em; }
   .opening .live-map-message { place-items: center end; padding-right: 6rem; }
   .crop-dock { left: auto; right: 5.75rem; bottom: .25rem; width: auto; z-index: 11; }
-  .crop-dock div { width: fit-content; }
+  .dock-bar { width: fit-content; max-width: min(42rem, 50vw); }
 }
 
 .big { font-size: clamp(2rem, 4.2vw, 3.6rem); line-height: 1.06; letter-spacing: -.032em; font-weight: 700; }
@@ -252,9 +257,22 @@
 .days { @apply mt-8 grid grid-cols-5 gap-1 text-center text-sm; }
 .days li { @apply flex flex-col items-center gap-1.5; }
 
-.shelf { @apply mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6; }
-.shelf a { @apply block text-center text-lg font-semibold; }
-.shelf svg { @apply mx-auto mb-3 w-full max-w-[11.5rem]; }
+/* A row that scrolls sideways. It fades where there is more, and its two arrows stand beside it. A finger needs no arrows. */
+.sideways { @apply overflow-x-auto overscroll-x-contain; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; scrollbar-width: none; --from: #000; --to: #000; mask-image: linear-gradient(90deg, var(--from), #000 2.5rem calc(100% - 2.5rem), var(--to)); }
+.sideways > * { scroll-snap-align: start; }
+.sideways:is([data-at=start], [data-at=middle]) { --to: transparent; }
+.sideways:is([data-at=end], [data-at=middle]) { --from: transparent; }
+.arrow { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full max-sm:hidden; }
+.arrow:active:not([aria-disabled=true]) { transform: scale(.97); }
+.arrow[aria-disabled=true] { @apply cursor-default; opacity: .35; }
+.shelf-head { @apply flex flex-wrap items-center gap-x-2 gap-y-5; }
+.shelf-head h2 { @apply mr-auto w-full sm:w-auto; }
+.shelf-head .arrow { @apply bg-muted; }
+.shelf { @apply -mx-5 mt-6 grid grid-flow-col gap-x-4 gap-y-8 px-5 py-4 sm:-mx-8 sm:gap-x-6 sm:px-8; grid-template-rows: repeat(2, auto); grid-auto-columns: 7.75rem; }
+.shelf[data-few=true] { grid-template-rows: auto; }
+.shelf a { @apply block text-center font-semibold sm:text-lg; }
+.shelf svg { @apply mx-auto mb-3 w-full max-w-[10.5rem]; }
+@media (min-width: 640px) { .shelf { grid-auto-columns: 10.5rem; scroll-padding-inline: 2rem; } }
 .shelf a:active svg { transform: scale(.96); }
 
 .how { @apply relative overflow-hidden text-white; background: linear-gradient(135deg, #0a3526, #0f553a 55%, #1f7a4b); }
@@ -298,6 +316,54 @@ main:has(.page) + .site-foot { @apply max-w-6xl; }
 .phone-menu > div { @apply !left-auto right-0 overflow-y-auto; max-height: calc(100vh - var(--nav) - 5rem); }
 .menu-group > div { @apply absolute left-0 top-full z-50 mt-2 grid w-64 rounded-2xl bg-background p-2; box-shadow: var(--shadow); }
 .menu-group > div a { @apply rounded-xl px-3.5 py-2.5; }
+.menu-group > div .languages { @apply px-2 pb-2 pt-1; }
+/* The signed-in person's own menu. */
+.user-menu summary { @apply relative min-h-[2.75rem] max-w-[13rem] gap-2 bg-muted px-3.5 font-semibold sm:px-5; }
+.user-menu > div { @apply left-auto right-0; }
+.user-menu > div :is(a, p, .lit) { @apply flex min-h-[2.75rem] w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-base font-medium; }
+.user-menu > div .tag { @apply ml-auto shrink-0; overflow-wrap: normal; }
+/* Languages, each in its own script. */
+.languages { @apply flex flex-wrap gap-1; }
+.languages button { @apply min-h-[2.75rem] rounded-full px-3.5 text-[.9375rem] font-medium; }
+.languages button:active { transform: scale(.97); }
+.languages button[aria-pressed=true] { @apply bg-fill font-semibold text-on; }
+.foot-line { @apply flex flex-wrap items-center gap-x-4 max-md:justify-center; }
+.foot-line .link { @apply inline-flex min-h-[2.75rem] items-center text-sm; }
+.foot-line .languages { @apply -ml-3.5 max-md:hidden; }
+.site-foot .languages { @apply sm:col-start-2 max-sm:-ml-3.5 sm:-ml-3.5; }
+/* On or off. */
+.switch { @apply grid h-11 shrink-0 cursor-pointer place-items-center rounded-full px-1; }
+.switch > span { @apply block h-7 w-12 rounded-full border border-edge bg-muted p-[2px]; transition: background-color 160ms ease; }
+.switch i { @apply grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full bg-background text-forest; box-shadow: 0 0 0 1px rgb(var(--c-edge)); transition: transform 180ms var(--ease-out); }
+.switch[aria-checked=true] > span { @apply bg-fill; }
+.switch[aria-checked=true] i { transform: translateX(1.25rem); }
+.switch:disabled { @apply cursor-not-allowed; opacity: .6; }
+/* The cookie notice stands beside the page, under the menus, and leaves the rest of it usable. */
+.cookies { @apply fixed inset-x-3 z-30 overflow-y-auto rounded-3xl bg-background p-5 md:inset-x-auto md:left-6 md:w-[26rem]; bottom: calc(4.5rem + env(safe-area-inset-bottom)); max-height: max(13rem, calc(100svh - var(--nav) - var(--banner) - 6.5rem)); box-shadow: 0 1px 2px rgb(var(--c-shade) / .1), 0 30px 80px -20px rgb(var(--c-shade) / .45); transition: transform 240ms var(--ease-out), opacity 180ms ease; }
+@media (min-width: 768px) { .cookies { bottom: 1.5rem; } }
+/* It stands at the top where the thing people came for is at the bottom: the question to the assistant, and the search under the map on a phone. */
+body:has(.assistant-page, .explore) .cookies { bottom: auto; top: calc(var(--nav) + var(--banner) + 1.75rem); }
+body:has(.assistant-page) .cookies { max-height: max(13rem, calc(100svh - var(--nav) - var(--banner) - 15rem)); }
+/* On a small phone it takes less than half of the screen and scrolls. */
+@media (max-width: 767px) and (max-height: 700px) { body .cookies, body:has(.assistant-page) .cookies { max-height: 18.5rem; } }
+/* Over the maps on wide screens, so the words, the search and the list stay free. */
+@media (min-width: 1024px) {
+  body:has(.crop-dock, .explore) .cookies { bottom: auto; left: auto; right: 5.5rem; top: calc(var(--nav) + var(--banner) + 1rem); }
+  body:has(.crop-dock) .cookies { width: min(26rem, calc(100vw - 41rem)); }
+  body:has(.assistant-page) .cookies { left: auto; right: 1.5rem; }
+}
+@starting-style { .cookies { opacity: 0; transform: translateY(16px); } }
+.cookies h2 { @apply text-xl outline-none; }
+.cookies .languages { @apply -ml-3.5 mt-1; }
+.cookies ul { @apply my-3 divide-y divide-border; }
+.cookies li { @apply flex items-center gap-4 py-2.5; }
+.cookies label { @apply min-w-0 flex-1 cursor-pointer; }
+.cookies label b { @apply mr-2; }
+.cookies small { @apply mt-0.5 block text-sm text-muted-foreground; }
+/* On a short screen the list scrolls and the two buttons stay in view. */
+.cookies > div:last-child { @apply sticky -bottom-5 -mx-5 -mb-5 px-5 pb-5 pt-2; background: inherit; }
+.cookies .btn, .cookies .btn-quiet { @apply px-3; }
+@media (prefers-reduced-motion: reduce) { .cookies { transition-property: opacity; } .switch i { transition: none; } @starting-style { .cookies { transform: none; } } }
 .sub-tabs { @apply -mx-5 -my-2 flex gap-1 overflow-x-auto px-5 py-2 sm:-mx-2 sm:px-2 lg:flex-wrap; scrollbar-width: none; }
 .sub-tabs a { @apply flex min-h-[2.75rem] shrink-0 items-center rounded-full px-4 text-[.9375rem] font-semibold text-muted-foreground; }
 .sub-tabs a[aria-current=page] { @apply bg-fill text-on; }
@@ -393,8 +459,7 @@ label.pick { @apply px-0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-number { transition-property: background-color, opacity, filter; }
-  .shelf a:active svg, .route-number, .btn:active, .btn-quiet:active, .pin:active, .crop-dock button:active, .crop-row button:active, .map-controls button:active, .chat-button:active { transform: none !important; }
+  .shelf a:active svg, .route-number, .btn:active, .btn-quiet:active, .pin:active, .dock-row button:active, .arrow:active, .languages button:active, .crop-row button:active, .map-controls button:active, .chat-button:active, .chain button:active i { transform: none !important; }
   .fold summary .turn, .theme i { transition: none; }
 }
 .district-name { @apply pointer-events-none absolute left-4 top-4 z-10 rounded-2xl bg-background px-4 py-2.5 text-sm font-semibold; box-shadow: var(--shadow); }
@@ -489,11 +554,10 @@ label.pick { @apply px-0; }
   .chain button, .chain li > div { @apply flex-col items-center gap-2 px-1 text-center text-[.9375rem] leading-tight; }
   .chain button > span { @apply pt-0; }
 }
-@media (prefers-reduced-motion: reduce) { .chain i { transition: none; } }
 
 /* --- Glow. What you can press glows faintly under the cursor, and under a finger while it presses. Nothing is underlined, lifted or moved. ---
    Each design sets the colour, --c-glow. A box gets a ring of light. --own is its own shadow, --lit the light on top of it. */
-:where(.btn, .btn-quiet, .input, .lit, .tab, .sub-tabs a, .pick, .choose, .star, .two-way label, .roles button, .n-tabs button, .site-head nav a, .menu-group summary, .site-language, .theme > span, .phone-bar a, .map-controls button, .crop-dock button, .crop-row button, .pin, .search, .chat-form div, .result, .chat-button, .chat-panel header button, .preview-bar a, .produce .picture, .crops a, .chain i, .maplibregl-ctrl-attrib-button, input:is([type=checkbox], [type=radio], [type=file])) {
+:where(.btn, .btn-quiet, .input, .lit, .tab, .sub-tabs a, .pick, .choose, .star, .two-way label, .roles button, .n-tabs button, .site-head nav a, .menu-group summary, .languages button, .arrow, .switch > span, .theme > span, .phone-bar a, .map-controls button, .dock-row button, .crop-row button, .pin, .search, .chat-form div, .result, .chat-button, .chat-panel header button, .preview-bar a, .produce .picture, .crops a, .chain i, .maplibregl-ctrl-attrib-button, input:is([type=checkbox], [type=radio], [type=file])) {
   --own: 0 0 #0000; --lit: 0 0 #0000; box-shadow: var(--own), var(--lit);
   transition: box-shadow 180ms ease, background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
   &:active:not(:disabled) { --lit: var(--glow); }
@@ -510,10 +574,10 @@ label.pick { @apply px-0; }
 :is(.shelf svg, .n-spread .crop-art, .site-name svg) { transition: transform 140ms var(--ease-out), filter 180ms ease; }
 /* A pin on a small map and the last stop of a chain only show something. */
 div.pin, .chain div > i { --glow: 0 0 #0000; }
-.theme:active > span, .produce:active .picture, .chain button:active i { --lit: var(--glow); }
+:is(.theme, .switch:not(:disabled)):active > span, .produce:active .picture, .chain button:active i { --lit: var(--glow); }
 :is(.shelf a, .n-spread a, .site-name):active :is(svg, .crop-art) { filter: var(--outline); }
 @media (hover: hover) and (pointer: fine) {
-  .theme:hover > span, .produce:hover .picture, .chain button:hover i { --lit: var(--glow); }
+  :is(.theme, .switch:not(:disabled)):hover > span, .produce:hover .picture, .chain button:hover i { --lit: var(--glow); }
   :is(.shelf a, .n-spread a, .site-name):hover :is(svg, .crop-art) { filter: var(--outline); }
 }
 /* Windows contrast themes draw no shadows and no light grounds, so these get the system's own signs. */
@@ -551,7 +615,7 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-form .btn { @apply h-11 w-11 shrink-0 !min-h-0 !p-0; }
 .chat-form p { @apply mt-2 text-xs text-muted-foreground; }
 .chat-skeleton { @apply flex w-full max-w-[32rem] flex-col gap-2.5 py-1; }
-.chat-skeleton-line { @apply block h-3.5 rounded-full bg-muted; background-image: linear-gradient(90deg, rgb(var(--c-border) / .35) 25%, rgb(var(--c-border) / .75) 50%, rgb(var(--c-border) / .35) 75%); background-size: 200% 100%; animation: chat-shimmer 1.4s ease-in-out infinite; }
+.chat-skeleton-line { @apply block h-3.5 rounded-full bg-muted; background-image: linear-gradient(90deg, rgb(var(--c-border) / .35) 25%, rgb(var(--c-border) / .75) 50%, rgb(var(--c-border) / .35) 75%); background-size: 200% 100%; animation: chat-shimmer 1.4s linear infinite; }
 @keyframes chat-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .assistant-page { @apply mx-auto flex w-full max-w-3xl flex-1 flex-col gap-7 bg-canvas px-5 pt-9 sm:px-8 sm:pt-12; }
@@ -559,6 +623,7 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .assistant-page .asked { scroll-margin-top: 6.5rem; }
 .assistant-page .chat-form { @apply pb-4; bottom: calc(3.75rem + env(safe-area-inset-bottom)); }
 .assistant-page .starters button { @apply py-4 text-lg; }
+.assistant-page .asked ~ .asked ~ :last-child:not(.asked) { min-height: calc(100svh - 22rem); }
 @media (min-width: 768px) { .assistant-page .chat-form { bottom: 0; } }
 
 /* Above the map's credits, which must stay readable. */
@@ -568,7 +633,7 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-button.small { @apply w-[3.25rem] justify-center px-0; }
 .chat-button.small span { @apply sr-only; }
 .chat-button:active { transform: scale(.97); }
-.chat-panel { @apply fixed bottom-12 right-6 z-50 hidden w-[26rem] flex-col rounded-3xl bg-background md:flex; overflow: clip; height: min(41rem, 100vh - 9rem); box-shadow: 0 1px 2px rgb(var(--c-shade) / .1), 0 30px 80px -20px rgb(var(--c-shade) / .45); transform-origin: bottom right; transition: transform 200ms var(--ease-out), opacity 160ms ease, width 200ms var(--ease-out), height 200ms var(--ease-out); }
+.chat-panel { @apply fixed bottom-12 right-6 z-50 hidden w-[26rem] flex-col rounded-3xl bg-background md:flex; overflow: clip; height: min(41rem, 100vh - 9rem); box-shadow: 0 1px 2px rgb(var(--c-shade) / .1), 0 30px 80px -20px rgb(var(--c-shade) / .45); transform-origin: bottom right; transition: transform 200ms var(--ease-out), opacity 160ms ease; }
 .chat-panel.expanded { width: min(52rem, calc(100vw - 3rem)); height: min(56rem, calc(100vh - var(--nav) - 3rem)); bottom: 1.5rem; }
 @starting-style { .chat-panel { opacity: 0; transform: scale(.96) translateY(8px); } }
 .chat-panel header { @apply flex shrink-0 items-center gap-1 py-2 pl-5 pr-2 text-white; background: var(--band); }
@@ -577,6 +642,8 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
 .chat-panel .chat { @apply bg-background; }
 .chat-panel .chat-lines { @apply relative min-h-0 overflow-y-auto overscroll-contain p-5; scroll-padding-bottom: 1rem; }
 .chat-panel .chat-lines > * { @apply shrink-0; }
+/* Room under a later question, so that it can stand at the top while its answer is on the way. */
+.chat-panel .asked ~ .asked ~ :last-child:not(.asked) { min-height: calc(100% - 3.75rem); }
 .chat-panel .chat-form { @apply relative bottom-auto shrink-0 border-t border-border bg-background px-4 py-3; }
 .ask-list { @apply divide-y divide-border border-y border-border; }
 .ask-list a { @apply block py-5 text-xl font-semibold text-forest; }
@@ -589,7 +656,11 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
   .site-name { @apply px-1.5; }
   .phone-bar a { @apply min-w-0; font-size: .42rem; overflow-wrap: normal; }
   .crop-dock { @apply static mt-3; }
-  .crop-dock > div { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 1rem; }
+  .dock-bar { border-radius: 1rem; }
+  body .cookies, body:has(.assistant-page) .cookies { position: static; max-height: none; margin: .75rem; padding: .75rem; }
+  .cookies > div:last-child { position: static; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; }
+  .cookies li { align-items: start; }
+  .user-menu > div { left: 0; right: auto; max-width: calc(100vw - 1.5rem); }
   main h1 { font-size: 1.375rem !important; line-height: 1.15; }
   main .text-3xl { font-size: 1.375rem; }
   .card, .price-top { padding: .75rem; border-radius: 1rem; }
@@ -600,7 +671,7 @@ div.pin, .chain div > i { --glow: 0 0 #0000; }
   .table :is(th, td) { overflow-wrap: normal; } /* wide tables scroll sideways in their own box */
   .btn { padding-inline: .75rem; }
   .pick, .pick select { max-width: 100%; }
-  .produce-grid, .shelf { grid-template-columns: minmax(0, 1fr); }
+  .produce-grid { grid-template-columns: minmax(0, 1fr); }
   .big { font-size: 1.375rem; line-height: 1.15; }
   .offer > p { font-size: 1.125rem; }
   .today { padding: 1rem .75rem; border-radius: 1rem; }

@@ -6,3 +6,6 @@ const keep = (which) => ({
 })
 export const local = keep('localStorage')
 export const tab = keep('sessionStorage')
+
+// Forms on the screen that hold something typed and not saved: id -> { ask: the question before leaving, name: set when it survives signing in }.
+export const unsaved = new Map()

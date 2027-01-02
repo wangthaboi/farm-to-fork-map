@@ -398,7 +398,7 @@ function Connections() {
 
 const TABS = { 'Work queue': Queue, Analysis: AnalysisAdmin, Profiles, Clusters, Marketplace: Market, Deals, Transport: TransportAdmin, Import, 'Supply chains': RoutesTab, Drivers, Prices, Production: () => <Production Records={Records} />, Opportunities: ({ first }) => <Opportunities Records={Records} first={first} />, Crops, 'Soil tests': Soil, Assistant: AssistantAdmin, Reports, People, 'Roles & access': RolesAccess, Activity, Settings: Connections }
 
-export default function AdminPage({ onUser }) {
+export default function AdminPage() {
   const [{ tab, first, turn }, setTab] = useState(() => { const asked = decodeURIComponent(window.location.hash.slice(1)); return { tab: Object.hasOwn(TABS, asked) ? asked : 'Work queue', turn: 0 } }) // /admin#Analysis opens that part
   const Tab = TABS[tab]
   // Pressing the open section again loads it afresh.
@@ -407,7 +407,7 @@ export default function AdminPage({ onUser }) {
     <div className="page" lang="en">
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="mr-auto">Admin</h1>
-        <SignOutButton onUser={onUser} />
+        <SignOutButton />
       </div>
       <nav aria-label="Admin sections" className="flex flex-wrap gap-x-1 gap-y-2">
         {Object.keys(TABS).map((name) => <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} className={`tab ${tab === name ? 'on' : ''}`} onClick={() => go(name)}>{name}</button>)}

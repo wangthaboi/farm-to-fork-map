@@ -54,7 +54,7 @@ def test_unknown_words_stay_a_name_search(visitor):
 
 def test_overview_and_district_today(visitor, monkeypatch):
     monkeypatch.setattr(public, "weather_for", lambda district: None)
-    assert visitor.get("/api/overview").json() == {"demo": False, "producers": 0, "businesses": 0, "districts": 0, "listings": 0, "requirements": 0}
+    assert visitor.get("/api/overview").json() == {"demo": False, "look": "green", "producers": 0, "businesses": 0, "districts": 0, "listings": 0, "requirements": 0}
     today = visitor.get("/api/districts/309/today").json()
     assert (today["name"], today["weather"], today["prices"]) == ("Darjeeling", None, [])
     assert visitor.get("/api/districts/999999/today").status_code == 404

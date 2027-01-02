@@ -1,25 +1,32 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { MarketTabs, Picture, Price, ReportForm, SaveButton, Stars, Verified, photoUrl, signInPath, useMine } from '../components/Market'
+import { MarketTabs, Picture, Price, ReportForm, SaveButton, Stars, Verified, photoUrl, useMine } from '../components/Market'
+import { signInPath, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { TYPES } from '../options'
 import { Fields, Loading, Notice, useAction, useLoad, useTitle } from '../ui'
 
 function Order({ item, user, mine }) {
-  const { t, money, quantity } = useI18n()
-  const { run, busy, error } = useAction()
+  const { t } = useI18n()
   const [sent, setSent] = useState(null)
-  const [form, setForm] = useState({ quantity: item.min_order ?? null, fulfilment: item.pickup ? 'pickup' : 'delivery' })
   if (mine) return <><p>{t('This is your own listing.')}</p><Link className="btn w-full" to="/dashboard?tab=listings">{t('My produce')}</Link></>
   if (item.availability === 'sold_out') return <p>{t('This is sold out.')} <Link className="link in-text" to={`/requirements/new?crop=${encodeURIComponent(item.crop ?? item.name)}`}>{t('Post what you need')}</Link></p>
   if (!user) return <><Link className="btn w-full" to={signInPath(`/market/${item.id}`)}>{t('Sign in to order')}</Link><p className="muted mt-3">{t('You talk to our team. Your phone number is not shown to the seller.')}</p></>
   if (sent) return <div className="space-y-3" role="status"><h2 className="flex items-center gap-2"><Icon name="check" />{t('Enquiry sent')}</h2><p>{t('This is not an order yet. Our team checks it with the producer and writes back to you.')}</p><Link className="btn w-full" to={`/deals/${sent.id}`}>{t('Open the conversation')}</Link></div>
+  return <OrderForm item={item} onSent={setSent} />
+}
+
+/** Mounted only for someone who is signed in, so that what they typed before comes back to them alone. */
+function OrderForm({ item, onSent }) {
+  const { t, money, quantity } = useI18n()
+  const { run, busy, error } = useAction()
+  const [form, setForm] = useKept('order', { quantity: item.min_order ?? null, fulfilment: item.pickup ? 'pickup' : 'delivery' })
   const send = async (e) => {
     e.preventDefault()
     const deal = await run(() => api('/deals', { method: 'POST', body: { ...form, profile_id: item.producer.id, listing_id: item.id, product: item.name, unit: item.unit } }))
-    if (deal) setSent(deal)
+    if (deal) onSent(deal)
   }
   const price = form.offer_price ?? item.price
   return (
@@ -75,7 +82,7 @@ export default function ListingPage({ user }) {
             {reviews?.length > 0 && <h3 className="mt-8">{t('Reviews')}</h3>}
             {reviews?.length > 0 && <ul className="max-w-[65ch] divide-y divide-border">{reviews.slice(0, 5).map((r) => <li key={r.id} className="py-4"><Stars rating={{ average: r.rating }} />{r.comment && <p className="mt-1">{r.comment}</p>}<p className="muted mt-1">{r.product}, {date(r.on)}</p></li>)}</ul>}
           </section>
-          <ReportForm about={{ listing_id: x.id }} />
+          <ReportForm key={`${x.id} ${user?.id}`} about={{ listing_id: x.id }} />
         </div>
         <aside className="card space-y-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div>

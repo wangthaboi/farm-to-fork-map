@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import SmallMap from '../map/SmallMap'
@@ -38,9 +39,9 @@ function End({ end, form, setForm, places, active, setActive }) {
 /** Free space or a load, from a producer, a business or the team. who: the fields that say whose it is. */
 export function HaulForm({ kind, start, who = [], places, profiles = [], onSave }) {
   const { t } = useI18n()
-  const [form, setForm, , setSaved] = useForm(() => ({ kind, flexible_days: 0, refrigerated: false, ...start }))
+  const [form, setForm, , setSaved] = useForm(() => ({ kind, flexible_days: 0, refrigerated: false, ...start }), 'haul')
   const [active, setActive] = useState(form.from_lat == null ? 'from' : 'to')
-  const [back, setBack] = useState(false)
+  const [back, setBack] = useKept('haul-back', false)
   const { run, busy, error } = useAction()
   const space = kind === 'space'
   const ends = Object.keys(ENDS).filter((end) => form[`${end}_lat`] != null)
@@ -156,7 +157,7 @@ const SHOW = { all: 'Everything', space: 'Vehicles with space', load: 'Loads' }
 export function Transport() {
   const { t } = useI18n()
   const { data, error, reload } = useLoad(() => Promise.all([api('/my/hauls'), api('/hauls'), api('/my/profiles'), api('/profiles')]))
-  const [form, setForm] = useState(null)
+  const [form, setForm] = useKept('haul-open', null)
   const [show, setShow] = useState('all')
   const [posted, setPosted] = useState(false)
   if (!data) return <Notice error={error} />

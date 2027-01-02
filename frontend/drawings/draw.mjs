@@ -1,4 +1,4 @@
-// npm run draw                 Draws every picture of the Paper design again (about 15 minutes, needs Google Chrome and a graphics card).
+// npm run draw                 Draws every picture of the Paper design again (about 25 minutes, needs Google Chrome and a graphics card).
 // npm run draw -- orange tea   Draws only these.
 // To work on one drawing and look at it first: node drawings/try.mjs orange
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -9,20 +9,22 @@ import { scale } from './engine/png.mjs'
 import { square, trim, webp } from './engine/files.mjs'
 
 process.on('SIGINT', () => process.exit(1)) // Ctrl+C also clears Chrome's temporary folder
-const CROPS = ['bean', 'cabbage', 'cardamom', 'cardamom-cut', 'cauliflower', 'ginger', 'maize', 'orange', 'potato', 'rice', 'sack', 'tea', 'tomato', 'turmeric', 'vegetables']
+const CROPS = ['bamboo', 'bean', 'broom', 'cabbage', 'cardamom', 'cardamom-cut', 'cauliflower', 'chhurpi', 'chicken', 'chiraito', 'egg', 'ghee', 'ginger', 'goat', 'honey', 'maize', 'milk', 'orange', 'paneer', 'pig', 'potato', 'rice', 'sack', 'tea', 'tomato', 'turmeric', 'vegetables']
 const STEPS = ['step-1', 'step-2', 'step-3'], WIRE = ['shop', 'telephone', 'farmhouse', 'cord'], ALL = [...CROPS, ...STEPS, 'wire']
 const path = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url)), art = (p) => path(`public/art/${p}.webp`), QUALITY = 0.4
 const wanted = process.argv.slice(2), unknown = wanted.filter((n) => !ALL.includes(n)); if (unknown.length) { console.log(`No drawing called ${unknown.join(', ')}. There are: ${ALL.join(', ')}`); process.exit(1) }
 const sizes = JSON.parse(readFileSync(path('src/looks/paper/sizes.json'), 'utf8')), load = (n) => import(`./subjects/${n}.mjs`)
 const paint = async (s, width) => { const p = pencil(await light(s, width), s); return s.trim === false ? p : trim(p) }
 const save = async (jobs) => { const bytes = await webp(jobs.map((j) => ({ quality: QUALITY, ...j, file: art(j.name) }))); jobs.forEach((j, i) => console.log(`  ${j.name}.webp  ${(bytes[i] / 1024).toFixed(0)} KB`)) }
-const three = (name, pic) => { sizes[name] = [1000, Math.round((1000 * pic.H) / pic.W)]; return [360, 640, 1000].map((width) => ({ name: `${name}-${width}`, pic, width, quality: width > 640 ? 0.3 : QUALITY })) }
+const three = (name, pic, quality = QUALITY) => { // quality: a drawing with very fine lines may set its own, to stay under 60 KB at 640
+  sizes[name] = [1000, Math.round((1000 * pic.H) / pic.W)]; return [360, 640, 1000].map((width) => ({ name: `${name}-${width}`, pic, width, quality: width > 640 ? 0.3 : quality }))
+}
 for (const dir of ['crops', 'paper']) mkdirSync(path(`public/art/${dir}`), { recursive: true })
 
 for (const n of wanted.length ? wanted : ALL) {
   console.log(n)
   if (n === 'wire') { await save(await wire()); continue }
-  const file = await load(n), jobs = three(CROPS.includes(n) ? `crops/${n}` : `paper/${n}`, await paint(file.default, 1500))
+  const file = await load(n), jobs = three(CROPS.includes(n) ? `crops/${n}` : `paper/${n}`, await paint(file.default, 1500), file.quality)
   if (file.small) { const pic = square(await paint(file.small, 512)); for (const width of [96, 192]) jobs.push({ name: `crops/${n}-small-${width}`, pic, width, quality: 0.75 }) }
   await save(jobs)
 }

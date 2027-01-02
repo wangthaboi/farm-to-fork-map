@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { MarketTabs, Pick, signInPath } from '../components/Market'
+import { MarketTabs, Pick } from '../components/Market'
 import { Need, NeedForProducer } from '../components/Requirements'
+import { signInPath, useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { FREQUENCY, UNITS } from '../options'
 import { withParam } from '../search'
@@ -52,40 +52,45 @@ export default function RequirementsPage({ user }) {
 
 export function NewRequirement({ user }) {
   const { t } = useI18n()
-  const go = useNavigate()
   const [params, setParams] = useSearchParams()
   const ids = (params.get('ask') ?? '').split(',').map(Number).filter(Boolean)
   const { data: producers } = useLoad(() => (ids.length ? api('/profiles') : Promise.resolve([])), [params.get('ask')])
   const invited = (producers ?? []).filter((p) => ids.includes(p.id))
-  const [form, setForm] = useState({ product: params.get('crop'), quantity: Number(params.get('kg')) || null, unit: 'kg', frequency: 'once' })
+  return (
+    <div className="page max-w-2xl">
+      <h1>{t(ids.length ? 'Ask for quotes' : 'Post what you need')}</h1>
+      <p className="max-w-[60ch] text-lg">{t(ids.length ? 'Only the producers below see this. You compare their quotes in your dashboard.' : 'Producers who grow it see your request and send quotes. Our team checks everything and your phone number stays private.')}</p>
+      {invited.length > 0 && <ul className="flex flex-wrap gap-2">{invited.map((p) => <li key={p.id} className="tag flex items-center gap-2 !text-sm">{p.name}<button type="button" className="lit rounded-full px-1 font-bold" aria-label={t('Remove {name}', { name: p.name })} onClick={() => setParams(withParam(params, 'ask', ids.filter((x) => x !== p.id).join(',')), { replace: true })}>×</button></li>)}</ul>}
+      {!user ? <p><Link className="btn" to={signInPath(`/requirements/new?${params}`)}>{t('Sign in to continue')}</Link></p> : <RequirementForm user={user} ids={ids} params={params} />}
+    </div>
+  )
+}
+
+function RequirementForm({ user, ids, params }) {
+  const { t } = useI18n()
+  const go = useNavigate()
+  const [form, setForm] = useKept('requirement', { product: params.get('crop'), quantity: Number(params.get('kg')) || null, unit: 'kg', frequency: 'once' })
   const { run, busy, error } = useAction()
   const send = async (e) => {
     e.preventDefault()
     if (await run(() => api('/requirements', { method: 'POST', body: { ...form, invite: ids } }))) go('/dashboard?tab=requirements')
   }
   return (
-    <div className="page max-w-2xl">
-      <h1>{t(ids.length ? 'Ask for quotes' : 'Post what you need')}</h1>
-      <p className="max-w-[60ch] text-lg">{t(ids.length ? 'Only the producers below see this. You compare their quotes in your dashboard.' : 'Producers who grow it see your request and send quotes. Our team checks everything and your phone number stays private.')}</p>
-      {invited.length > 0 && <ul className="flex flex-wrap gap-2">{invited.map((p) => <li key={p.id} className="tag flex items-center gap-2 !text-sm">{p.name}<button type="button" className="lit rounded-full px-1 font-bold" aria-label={t('Remove {name}', { name: p.name })} onClick={() => setParams(withParam(params, 'ask', ids.filter((x) => x !== p.id).join(',')), { replace: true })}>×</button></li>)}</ul>}
-      {!user ? <p><Link className="btn" to={signInPath(`/requirements/new?${params}`)}>{t('Sign in to continue')}</Link></p> : (
-        <form onSubmit={send} className="card space-y-5">
-          <Fields value={form} onChange={setForm} fields={[
-            { key: 'product', label: 'Product', required: true, wide: true, hint: 'For example: Large cardamom' },
-            { key: 'quantity', label: 'Quantity', type: 'number', required: true },
-            { key: 'unit', label: 'Unit', type: 'select', options: UNITS, required: true },
-            { key: 'target_price', label: 'Price you want to pay (₹ per unit)', type: 'number' },
-            { key: 'needed_by', label: 'Needed by', type: 'date' },
-            { key: 'frequency', label: 'How often', type: 'select', options: FREQUENCY, required: true },
-            { key: 'delivery_place', label: 'Deliver to', hint: 'Town or village' },
-            { key: 'quality', label: 'Quality you need', type: 'textarea', hint: 'Size, grade, moisture, packing' },
-            { key: 'details', label: 'Anything else', type: 'textarea' },
-          ]} />
-          <Notice error={error} />
-          <button className="btn" disabled={busy}>{t('Send to our team')}</button>
-          <p className="muted">{t(user.role === 'consumer' ? 'Producers see your town and what you need, not your name.' : 'Producers see your organisation, town and what you need. Never your phone or email.')}</p>
-        </form>
-      )}
-    </div>
+    <form onSubmit={send} className="card space-y-5">
+      <Fields value={form} onChange={setForm} fields={[
+        { key: 'product', label: 'Product', required: true, wide: true, hint: 'For example: Large cardamom' },
+        { key: 'quantity', label: 'Quantity', type: 'number', required: true },
+        { key: 'unit', label: 'Unit', type: 'select', options: UNITS, required: true },
+        { key: 'target_price', label: 'Price you want to pay (₹ per unit)', type: 'number' },
+        { key: 'needed_by', label: 'Needed by', type: 'date' },
+        { key: 'frequency', label: 'How often', type: 'select', options: FREQUENCY, required: true },
+        { key: 'delivery_place', label: 'Deliver to', hint: 'Town or village' },
+        { key: 'quality', label: 'Quality you need', type: 'textarea', hint: 'Size, grade, moisture, packing' },
+        { key: 'details', label: 'Anything else', type: 'textarea' },
+      ]} />
+      <Notice error={error} />
+      <button className="btn" disabled={busy}>{t('Send to our team')}</button>
+      <p className="muted">{t(user.role === 'consumer' ? 'Producers see your town and what you need, not your name.' : 'Producers see your organisation, town and what you need. Never your phone or email.')}</p>
+    </form>
   )
 }

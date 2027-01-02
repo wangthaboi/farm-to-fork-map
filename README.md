@@ -50,14 +50,29 @@ The site holds two complete designs, **Green** (in use) and **Paper**. Changing 
 
 1. Sign in and open Admin > Settings. **Design** is the first box.
 2. Click **Preview** to see a design in your own tab. Nobody else sees it. **Stop the preview** at the top of the page ends it.
-3. Click **Use this design** to change it for everyone, the next time they open or refresh the site. A tab that is already open keeps the old design until then. Click the other one to change back.
+3. Click **Use this design** to change it for everyone. Other open tabs in your browser change at once. Other people see it when they next open, refresh or come back to the site, and a page with unsaved words in it waits. Click the other one to change back.
 
 If the box says an older copy is running, start the site again with `Start AskKisan.cmd`, then refresh the page.
 
 Each design has a light and a dark version. Visitors choose with the sun and moon switch at the top. The site starts light and remembers their choice in that browser.
 
-With `npm run dev`, pages always start in Green: add `?look=paper` to the address to see Paper, and `?look=off` to stop.
+With `npm run dev`, pages use the same chosen design, as long as the server is running too. Add `?look=paper` or `?look=green` to the address to see the other one, and `?look=off` to stop.
 The pencil drawings in Paper are made by scripts in `frontend/drawings`. After changing one, run `npm run draw -- orange` (with its name) and then `npm run build` in `frontend`. It needs Google Chrome and a graphics card.
+
+## Cookies and signing in
+
+On a first visit the site asks which cookies are allowed. **Your cookie choices** at the foot of every page, and under the list on the map, opens the same box again.
+
+| Cookie | Kind | What it does | Kept for |
+| --- | --- | --- | --- |
+| The two sign-in cookies | Functional, always on | Keep a person signed in | Until they log out, or 14 days after the last visit |
+| `f2f_cookies` | Functional, always on | Remembers the choice itself | 180 days |
+| `f2f_return` | Functional, always on | The page to go back to after signing in | 24 hours |
+| `f2f_draft` | Functional, always on | What was typed in a form before signing in. Text too long for a cookie stays in the browser tab instead | 1 hour |
+| The assistant's visitor cookie | Statistics, off until allowed | Lets Admin > Assistant count people who are not signed in | 90 days |
+| `_GRECAPTCHA`, from Google | Functional, only on the sign-up page and only when `VITE_RECAPTCHA_SITE_KEY` is set | Checks that a person is creating an account | 180 days |
+
+Without the statistics cookie, all those visitors count as one in Admin. Logging out removes the kept page and text, and another person who signs in never sees them. Forms in Admin are not kept.
 
 ## Add your data
 

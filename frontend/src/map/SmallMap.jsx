@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { MapMarker, MapRoute, MarkerContent, useMap } from '@/components/ui/map'
 import { Icon } from '../icons'
 import Areas from './Areas'
-import { calm } from './Engine'
+import { onItsWay, show } from './camera'
 import LiveMap from './LiveMap'
 import { COLOURS } from './style'
 
@@ -12,11 +12,17 @@ const ROOM = { top: 50, right: 80, bottom: 50, left: 50 }
 const DASHES = [0.5, 2.2]
 const flip = ([lat, lng]) => [lng, lat] // the site stores lat, lng; the map wants lng, lat
 
+/** Whether a place is really on screen. On a tilted map the bounds are a box around the view, with corners nobody sees. */
+function inView(map, place) {
+  const { x, y } = map.project(place), { clientWidth, clientHeight } = map.getContainer()
+  return map.getBounds().contains(place) && x >= 0 && x <= clientWidth && y >= 0 && y <= clientHeight
+}
+
 function Drawn({ markers, lines, areas, onPick, closest }) {
   const { map, isLoaded } = useMap()
   const pick = useRef(onPick)
   pick.current = onPick
-  const fitted = useRef(false)
+  const seen = useRef(null) // the points of the last picture
   const key = JSON.stringify([markers, lines, areas])
   const paths = useMemo(() => lines.map(({ path }) => path.map(flip)), [key])
 
@@ -31,13 +37,17 @@ function Drawn({ markers, lines, areas, onPick, closest }) {
 
   useEffect(() => {
     const points = [...markers.map(({ at }) => flip(at)), ...paths.flat(), ...areas.flatMap((a) => a.boundary.map(flip))]
-    if (!isLoaded || !points.length) return
+    if (!isLoaded) return
+    if (!points.length) { if (pick.current) seen.current = new Set(); return } // the first press on an empty map is in view too
+    const last = seen.current
+    seen.current = new Set(points.map(String))
+    // The map stays still under the hand: it moves only for a new point that nobody could see. What shows in the middle of a flight does not count.
+    if (last && points.every((p) => last.has(String(p)) || (!onItsWay(map) && inView(map, p)))) return
     const xs = points.map(([x]) => x)
     const ys = points.map(([, y]) => y)
-    map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
-      padding: ROOM, maxZoom: Math.max(closest, pick.current ? map.getZoom() : 0), duration: fitted.current && !calm() ? 300 : 0,
-    })
-    fitted.current = true
+    show(map, [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
+      padding: ROOM, maxZoom: Math.max(closest, pick.current ? map.getZoom() : 0),
+    }, { ms: last ? 300 : 0 })
   }, [map, isLoaded, key])
 
   return (

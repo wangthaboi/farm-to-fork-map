@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { api } from '../api'
 import { Crop, drawing } from '../crops'
+import { useKept } from '../drafts'
 import { useI18n } from '../i18n'
 import { Icon } from '../icons'
 import { REASONS } from '../options'
@@ -123,11 +124,12 @@ export function SaveButton({ user, about }) {
 
 export function ReportForm({ about }) {
   const { t } = useI18n()
-  const [form, setForm] = useState({})
+  const [form, setForm] = useKept('report', {})
+  const [open] = useState(() => Object.keys(form).length > 0) // it holds something kept from before signing in
   const { run, busy, error, done } = useAction()
-  const send = (e) => { e.preventDefault(); run(() => api('/reports', { method: 'POST', body: { ...about, ...form } }), 'Thank you. Our team will look at this.') }
+  const send = async (e) => { e.preventDefault(); if (await run(() => api('/reports', { method: 'POST', body: { ...about, ...form } }), 'Thank you. Our team will look at this.')) setForm({}) }
   return (
-    <details className="fold">
+    <details className="fold" open={open}>
       <summary><Icon name="flag" size={17} />{t('Report a problem')}</summary>
       {done ? <Notice done={done} /> : (
         <form className="mt-4 max-w-md space-y-4" onSubmit={send}>
@@ -139,6 +141,3 @@ export function ReportForm({ about }) {
     </details>
   )
 }
-
-/** Sends a visitor to sign in, then back here. */
-export const signInPath = (next, extra = '') => `/account?next=${encodeURIComponent(next)}${extra}`
